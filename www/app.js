@@ -8,8 +8,8 @@
   var CATS = ["en", "czr", "pink", "夜猫子", "ap", "doom", "小熊猫", "run", "fi电", "ace", "ct", "ptr"];
 
   /* 云端更新：只读版本清单，业务数据一律不上传 */
-  var APP_CODE = 16;
-  var APP_VER = "1.0.0.2";
+  var APP_CODE = 17;
+  var APP_VER = "1.1.0.0";
   /* 给数据层（store.js）上报设备信息时用 */
   try { window.ZIMO_VER = APP_VER; window.ZIMO_CODE = APP_CODE; } catch (e) {}
   /* 多个备用源：原生并发拉取，取 versionCode 最高的那份，避免单节点缓存过期 */
@@ -949,6 +949,26 @@
     return '<option value="' + c + '">' + c + '</option>';
   }).join("");
   $("catSelect").addEventListener("change", renderParams);
+  /* 悬浮窗：把最新参数推到原生窗口，回到桌面/游戏上方也能看 */
+  function floatPayload() {
+    var list = (D.params || []).slice().sort(function (x, y) { return y.id - x.id; }).slice(0, 40);
+    var items = list.map(function (p) {
+      return { t: p.title || "", c: p.content || "" };
+    });
+    return JSON.stringify({ title: "子墨参数 · 最新 " + items.length + " 条", items: items });
+  }
+
+  $("btnFloat").onclick = function () {
+    if (!(window.ZimoNative && ZimoNative.floatOn)) { toast("网页版不支持悬浮窗，请用 App"); return; }
+    try { ZimoNative.setFloatData(floatPayload()); } catch (e) {}
+    if (ZimoNative.floatState && ZimoNative.floatState()) {
+      ZimoNative.floatOff();
+      toast("悬浮窗已关闭");
+      return;
+    }
+    ZimoNative.floatOn();
+  };
+
   $("btnChpwd").onclick = sheetPwd;
   $("btnBackup").onclick = sheetBackup;
   $("btnRestore").onclick = sheetRestore;
