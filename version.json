@@ -1,10 +1,10 @@
 {
-  "versionCode": 16,
-  "versionName": "1.0.0.2",
+  "versionCode": 17,
+  "versionName": "1.1.0.0",
   "file": "zimo-params.apk",
-  "md5": "1816144fe2d9b5426da91f795883958f",
-  "size": 210183,
+  "md5": "c0031449fc7790098086bd8387367008",
+  "size": 218375,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 版本号 1.0.0.2（code 16），覆盖安装后自动清除旧热更与 WebView 缓存\n2. 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body 为 base64 密文\n3. 拉取改走 POST /api/pull，推送仍为 POST /api/state；服务端同时兼容明文"
+  "notes": "1. 新增悬浮窗：桌面/游戏上方挂小球，点开看最新参数，点条目直接复制\n2. 覆盖安装后自动清除旧热更与 WebView 缓存\n3. 接口通信加密：RSA-OAEP 包 AES-256-GCM；拉取走 POST /api/pull，服务端兼容明文"
 }
