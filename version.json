@@ -1,10 +1,10 @@
 {
-  "versionCode": 8,
+  "versionCode": 9,
   "versionName": "1.0.0",
   "file": "zimo-params.apk",
-  "md5": "26609e766c81265e2cfa3deb5c6677c8",
+  "md5": "04d57666cc7fc4daef9dc3e69669d078",
   "size": 99526,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 我们回来了：数据全部在云端，中文乱码已修复\n2. App 只保留使用功能，管理后台拆分为独立软件（Windows / 安卓）\n3. 版本号统一为 1.0.0\n4. 打开自动拉取云端数据，旧版本会强制更新"
+  "notes": "1. 我们回来了：数据全部在云端，中文乱码已修复\n2. 新增「更新方式」可选：云端（GitHub）或服务器（自建），在「我的 → 版本」里一点即切\n3. 管理后台为独立软件（Windows / 安卓），不占用 App\n4. 版本号统一为 1.0.0，旧版本会强制更新"
 }
