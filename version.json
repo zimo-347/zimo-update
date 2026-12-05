@@ -5,6 +5,6 @@
   "md5": "cda89fe438eaaf4ec499f4d4fce5b81a",
   "size": 230663,
   "force": true,
-  "api": "https://zimoapi.serveousercontent.com/",
+  "api": "http://185.243.42.198:8100/",
   "notes": "1. 悬浮栏换成玻璃拟态：淡白玻璃面板 + 蓝色刻度帧率环 + 左侧文字导航，新增设置页（帧率开关/透明度/大小/贴边吸附）\n2. 接口改双层加密：内层 AES-GCM + 外层 AES-GCM + 两个 RSA 包，再加 HMAC-SHA256 签名与时间戳 nonce 防重放\n3. 修复官方账号统计错误（is_admin 读成 -1 被 truthy 计数，全站 300 多人被算成官方）"
 }
