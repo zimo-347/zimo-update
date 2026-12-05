@@ -507,6 +507,16 @@
     );
   }
 
+  /* 自助改密：直接写服务端权威值，避免整库推送把密码盖回去 */
+  function setPwd(u, oldHash, newHash) {
+    var base = apiBase();
+    if (!base) return Promise.resolve({ ok: false, error: "离线状态，无法改密" });
+    return encSend("POST", base + "api/setpwd", { id: u.id, name: u.name, old: oldHash, pwd: newHash }, 12000).then(
+      function (r) { return (r && r.json) ? r.json : { ok: false, error: "响应异常" }; },
+      function () { return { ok: false, error: "网络不可达" }; }
+    );
+  }
+
   global.Store = {
     db: load,
     save: save,
@@ -514,6 +524,7 @@
     now: now,
     ipGate: ipGate,
     fetchPwd: fetchPwd,
+    setPwd: setPwd,
     getKV: getKV,
     setKV: setKV,
     delKV: delKV,
