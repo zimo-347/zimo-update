@@ -159,7 +159,7 @@
   var pushing = false, pendingAgain = false, pushTimer = null;
 
   /* 直连备用地址：隧道传大快照会被截断，拉不动时自动切这里 */
-  var API_ALT = "http://185.243.42.31:8100/";
+  var API_ALT = "https://designation-corporations-motherboard-regardless.trycloudflare.com/";
 
   function apiBase() { return getKV(API_KV) || API_ALT; }
   function setApiBase(b) {
