@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v14 1.1.5.0：玻璃拟态悬浮栏＋帧率环＋设置页；接口改双层加密＋HMAC 签名防重放；修复官方账号统计"
+  "note": "v15 1.1.5.0：官方号登录加 IP 白名单校验；接口双层加密＋签名"
 }
