@@ -1,10 +1,10 @@
 {
-  "versionCode": 23,
-  "versionName": "1.2.1.0",
+  "versionCode": 25,
+  "versionName": "1.2.3.0",
   "file": "zimo-params.apk",
-  "md5": "4b83e8e7b20b45055ad5eacaf6c88c91",
+  "md5": "87912bc52220f4db20b2f118ba264f56",
   "size": 230663,
   "force": true,
-  "api": "http://185.243.42.31:8100/",
-  "notes": "1. 接口改直连（http://185.243.42.31:8100），隧道拉大快照会被截断，拉不动时自动回退直连\n2. 官方号登录过 IP 白名单；登录密码本地对不上时向服务器取最新哈希再判\n3. App 内改密码直接写服务器，官方号密码服务端锁定，不再被整库推送覆盖"
+  "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
+  "notes": "1. 接口改走 Cloudflare 边缘域名，客户端不再携带源站地址\n2. 官方号密码服务端锁定，App 内改密直写服务器\n3. 修复换线路后拉不到最新库导致登录判错"
 }
