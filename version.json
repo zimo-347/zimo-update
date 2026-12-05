@@ -1,10 +1,10 @@
 {
-  "versionCode": 26,
-  "versionName": "1.2.4.0",
+  "versionCode": 27,
+  "versionName": "1.2.5.0",
   "file": "zimo-params.apk",
-  "md5": "1dbb2a615714fbe5d8831dccf5cbd1f1",
-  "size": 230663,
+  "md5": "28ce5e5b04d4a444aaeb8abe5cc2bfed",
+  "size": 238855,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 返回手势也会提示“再按一次退出”，不再一点就退出\n2. 悬浮窗只有“参数”条目点击复制，贴吧等点击展开看详情\n3. 接口仍走 Cloudflare 边缘域名，客户端不带源站地址"
+  "notes": "1. 悬浮窗新增「音乐」：点歌在悬浮窗里放，切应用不中断\n2. 在线搜歌支持酷我 + 网易双源，可切单源或合并搜\n3. 无版权/会员曲目会明确提示，不做假播放"
 }
