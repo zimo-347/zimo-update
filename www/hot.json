@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v9 1.1.0.0：悬浮窗入口（我的 → 悬浮窗）"
+  "note": "v10 1.1.1.0：悬浮球改成竖栏导航，点栏目直接进对应页面"
 }
