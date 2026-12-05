@@ -8,8 +8,8 @@
   var CATS = ["en", "czr", "pink", "夜猫子", "ap", "doom", "小熊猫", "run", "fi电", "ace", "ct", "ptr"];
 
   /* 云端更新：只读版本清单，业务数据一律不上传 */
-  var APP_CODE = 18;
-  var APP_VER = "1.1.1.0";
+  var APP_CODE = 19;
+  var APP_VER = "1.1.2.0";
   /* 给数据层（store.js）上报设备信息时用 */
   try { window.ZIMO_VER = APP_VER; window.ZIMO_CODE = APP_CODE; } catch (e) {}
   /* 多个备用源：原生并发拉取，取 versionCode 最高的那份，避免单节点缓存过期 */
@@ -937,6 +937,11 @@
     if (RENDER[tab]) RENDER[tab]();
   }
 
+  /* 悬浮栏（原生侧边栏）点栏目时调这里切页 */
+  window.ZimoGo = function (tab) {
+    try { go(tab); } catch (e) {}
+  };
+
   /* ---------- 事件绑定 ---------- */
   $("btnLogin").onclick = login;
   $("btnReg").onclick = register;
@@ -950,13 +955,66 @@
   }).join("");
   $("catSelect").addEventListener("change", renderParams);
   /* 悬浮窗：把最新参数推到原生窗口，回到桌面/游戏上方也能看 */
+  /* 悬浮栏数据：一次性把各栏目内容打包给原生，栏里直接切换，不离开当前界面 */
   function floatPayload() {
-    var list = (D.params || []).slice().sort(function (x, y) { return y.id - x.id; }).slice(0, 40);
-    var items = list.map(function (p) {
-      return { t: p.title || "", c: p.content || "" };
+    function clip(str, n) {
+      str = str || "";
+      return str.length > n ? str.slice(0, n) + "…" : str;
+    }
+    var ps = (D.params || []).slice().sort(function (a, b) { return b.id - a.id; });
+    function P(p) {
+      return { t: (p.title || "") + (p.cat ? " · " + p.cat : ""), c: p.content || "" };
+    }
+    var me = (S.uid ? userById(S.uid) : null);
+    var myFavs = (D.favs || []).filter(function (f) { return f.user_id === S.uid; })
+      .map(function (f) {
+        for (var i = 0; i < D.params.length; i++) if (D.params[i].id === f.param_id) return D.params[i];
+        return null;
+      }).filter(function (x) { return !!x; });
+    var rankAll = (D.users || []).slice().sort(function (a, b) {
+      if ((b.exp || 0) !== (a.exp || 0)) return (b.exp || 0) - (a.exp || 0);
+      return (b.points || 0) - (a.points || 0);
     });
-    return JSON.stringify({ title: "子墨参数 · 最新 " + items.length + " 条", items: items });
+    var rankItems = rankAll.slice(0, 20).map(function (u, i) {
+      return {
+        t: (i + 1) + ". " + (u.name || "") + (u.id === S.uid ? "（我）" : ""),
+        c: "Lv" + levelOf(u.exp || 0) + " · 经验 " + (u.exp || 0) + " · 积分 " + (u.points || 0)
+      };
+    });
+    var mine = ps.filter(function (p) { return p.author_id === S.uid; });
+    var meItems = [];
+    if (me) {
+      var lv = levelOf(me.exp || 0);
+      meItems = [
+        { t: (me.name || "") + " · Lv" + lv + " " + (LV_NAME[lv] || ""), c: "经验 " + (me.exp || 0) + " · 积分 " + (me.points || 0) + " · 保留 " + maxDays(lv, me.is_admin) + " 天" },
+        { t: "我发布的参数 " + mine.length + " 条", c: mine.length ? clip(mine[0].title, 40) : "还没发布过" },
+        { t: "我的收藏 " + myFavs.length + " 条", c: myFavs.length ? clip(myFavs[0].title, 40) : "还没收藏" },
+        { t: "累计签到 " + signDays() + " 天", c: "数据位置：" + (Store.sync.apiBase() ? "云端" : "本机") }
+      ];
+    } else {
+      meItems = [{ t: "未登录", c: "回 App 登录后这里显示账号信息" }];
+    }
+    var posts = (D.posts || []).slice().sort(function (a, b) {
+      if (!!b.pinned !== !!a.pinned) return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+      return b.id - a.id;
+    }).slice(0, 20).map(function (p) {
+      return { t: (p.pinned ? "[置顶] " : "") + (p.title || ""), c: clip(p.content, 80) };
+    });
+    var homeItems = [
+      { t: "共 " + ps.length + " 条参数 · 收藏 " + myFavs.length + " 条", c: "第 1 栏看最新，第 2 栏看全部" }
+    ].concat(ps.slice(0, 8).map(P));
+    var tabs = [
+      { n: "首页", items: homeItems },
+      { n: "参数", items: ps.slice(0, 40).map(P) },
+      { n: "收藏", items: myFavs.map(P) },
+      { n: "排行", items: rankItems },
+      { n: "我的", items: meItems },
+      { n: "贴吧", items: posts }
+    ];
+    return JSON.stringify({ tabs: tabs });
   }
+
+  try { if (window.ZimoNative && ZimoNative.setFloatData) ZimoNative.setFloatData(floatPayload()); } catch (e) {}
 
   $("btnFloat").onclick = function () {
     if (!(window.ZimoNative && ZimoNative.floatOn)) { toast("网页版不支持悬浮窗，请用 App"); return; }
