@@ -737,16 +737,39 @@
       '<div class="sheet-actions"><button class="btn" id="pwdOk">保存</button><button class="btn ghost" data-close="1">取消</button></div>');
     $("pwdOk").onclick = function () {
       var u = userById(S.uid);
-      var oldp = $("oldPwd").value, np = $("newPwd").value;
-      var ok = false;
-      try { ok = ZHash.checkPwd(oldp, u.pwd, u.salt); } catch (e) { ok = false; }
-      if (!ok) { toast("原密码不对"); return; }
+      var oldp = ($("oldPwd").value || "").trim(), np = ($("newPwd").value || "").trim();
       if (np.length < 4) { toast("新密码至少 4 位"); return; }
-      u.pwd = ZHash.makePwd(np);
-      u.salt = "";
-      Store.save();
-      closeSheet();
-      toast("密码已修改");
+      function run() {
+        var ok = false;
+        try { ok = ZHash.checkPwd(oldp, u.pwd, u.salt); } catch (e) { ok = false; }
+        if (!ok) { toast("原密码不对"); return; }
+        var ph = ZHash.makePwd(np);
+        function settle() {
+          u.pwd = ph;
+          u.salt = "";
+          Store.save();
+          closeSheet();
+          toast("密码已修改");
+        }
+        if (Store.setPwd && Store.sync.apiBase && Store.sync.apiBase()) {
+          toast("正在写入…");
+          Store.setPwd(u, u.pwd, ph).then(function (j) {
+            if (j && j.ok) { settle(); return; }
+            toast(j && j.error ? j.error : "改密失败，检查网络");
+          }, function () { toast("改密失败，检查网络"); });
+          return;
+        }
+        settle();
+      }
+      if (Store.fetchPwd) {
+        toast("正在核对原密码…");
+        Store.fetchPwd(u).then(function (p) {
+          if (p && p.pwd) { u.pwd = p.pwd; u.salt = p.salt || ""; }
+          run();
+        }, run);
+        return;
+      }
+      run();
     };
   }
 
