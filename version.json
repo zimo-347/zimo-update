@@ -1,10 +1,10 @@
 {
-  "versionCode": 12,
+  "versionCode": 13,
   "versionName": "1.0.0",
   "file": "zimo-params.apk",
-  "md5": "47cffab7e5b706ece6c1b0e36e57a915",
+  "md5": "78f28a2ff7d02316bee93a72e9004ec7",
   "size": 210183,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 换上新图标（灰蓝长发·金瞳·信封）\n2. 服务器热更新照旧：改页面重开 App 即生效，不用再下包\n3. 版本号 1.0.0，旧版本强制更新"
+  "notes": "1. 取消 123456 万能密码：只有密码真的是 123456 的账号才能用它登录，不再能绕过任何账号\n2. 改密码时也不能再用 123456 当原密码\n3. 新图标（灰蓝长发·金瞳·信封）；服务器热更照旧"
 }
