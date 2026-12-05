@@ -10,6 +10,8 @@
   /* 云端更新：只读版本清单，业务数据一律不上传 */
   var APP_CODE = 15;
   var APP_VER = "1.0.0.1";
+  /* 给数据层（store.js）上报设备信息时用 */
+  try { window.ZIMO_VER = APP_VER; window.ZIMO_CODE = APP_CODE; } catch (e) {}
   /* 多个备用源：原生并发拉取，取 versionCode 最高的那份，避免单节点缓存过期 */
   var UPDATE_BASES = [
     "https://zimo-347.github.io/zimo-update/",
