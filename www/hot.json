@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 22,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v21：源站换 IP，接口地址改 185.243.42.31，修复换 IP 后拉不到库"
+  "note": "v22：接口改走 Cloudflare 边缘域名，客户端不再携带源站地址"
 }
