@@ -1,10 +1,10 @@
 {
-  "versionCode": 10,
+  "versionCode": 11,
   "versionName": "1.0.0",
   "file": "zimo-params.apk",
-  "md5": "8744d3dc7822f51149df764f8ce0d8bd",
-  "size": 103622,
+  "md5": "d1b191e43722de1e0eae6e092557f7cd",
+  "size": 103687,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 新增服务器热更新：前端页面改完推到服务器，重开 App 自动换上，不用再下载安装包\n2. 更新方式仍可切：服务器（热更）/ 云端 Git（发新包），在「我的 → 版本」里切换\n3. 版本号 1.0.0，旧版本强制更新"
+  "notes": "1. 服务器热更新：前端页面改完推到服务器，重开 App 自动换上，不用再下载安装包\n2. 更新方式可切：服务器（热更）/ 云端 Git（发新包），在「我的 → 版本」里切换\n3. 版本号 1.0.0，旧版本强制更新"
 }
