@@ -237,7 +237,32 @@
   }
 
   /* method/url/obj: 明文对象；返回 {status, json} */
-  function encSend(method, url, obj, timeout) {
+  /* ---- 签名：HMAC-SHA256，密钥由通道密钥派生，防篡改 + 防重放 ---- */
+  var sigKey = null;
+
+  function sigKeyPromise() {
+    if (sigKey) return Promise.resolve(sigKey);
+    return SUBTLE.digest("SHA-256", new TextEncoder().encode("zimo-sig-v2|" + API_KEY)).then(function (d) {
+      return SUBTLE.importKey("raw", d, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    }).then(function (k) { sigKey = k; return k; });
+  }
+
+  function hexOf(u) {
+    var s = "";
+    for (var i = 0; i < u.length; i++) {
+      var h = u[i].toString(16);
+      if (h.length < 2) h = "0" + h;
+      s += h;
+    }
+    return s;
+  }
+
+  function randHex(n) {
+    return hexOf(global.crypto.getRandomValues(new Uint8Array(n)));
+  }
+
+  /* 旧协议：单层 AES-GCM + 一个 RSA 包（服务端没升级时兜底用） */
+  function encSendV1(method, url, obj, timeout) {
     return pubPromise().then(function (pk) {
       var raw = global.crypto.getRandomValues(new Uint8Array(32));
       var iv = global.crypto.getRandomValues(new Uint8Array(12));
@@ -277,6 +302,91 @@
           });
         });
       });
+    });
+  }
+
+  /* 双信封：内层 AES-GCM(k1) → 外层 AES-GCM(k2) → 两个 RSA 包，外加 HMAC 签名
+     X-Key2/X-IV2 = 内层，X-Key/X-IV = 外层，X-Ts/X-Nonce/X-Sig 防篡改防重放 */
+  function encSendV2(method, url, obj, timeout) {
+    return Promise.all([pubPromise(), sigKeyPromise()]).then(function (arr) {
+      var pk = arr[0], sk = arr[1];
+      var k1 = global.crypto.getRandomValues(new Uint8Array(32));
+      var k2 = global.crypto.getRandomValues(new Uint8Array(32));
+      var ivI = global.crypto.getRandomValues(new Uint8Array(12));
+      var ivO = global.crypto.getRandomValues(new Uint8Array(12));
+      var plain = new TextEncoder().encode(JSON.stringify(obj || {}));
+      return Promise.all([
+        SUBTLE.importKey("raw", k1, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]),
+        SUBTLE.importKey("raw", k2, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]),
+        SUBTLE.encrypt({ name: "RSA-OAEP" }, pk, k1),
+        SUBTLE.encrypt({ name: "RSA-OAEP" }, pk, k2)
+      ]).then(function (r) {
+        var ak1 = r[0], ak2 = r[1];
+        var ek1 = new Uint8Array(r[2]), ek2 = new Uint8Array(r[3]);
+        return SUBTLE.encrypt({ name: "AES-GCM", iv: ivI }, ak1, plain).then(function (c1) {
+          var innerB64 = u8ToB64(new Uint8Array(c1));
+          return SUBTLE.encrypt({ name: "AES-GCM", iv: ivO }, ak2, new TextEncoder().encode(innerB64)).then(function (c2) {
+            var bodyB64 = u8ToB64(new Uint8Array(c2));
+            var ts = Math.floor(Date.now() / 1000);
+            var nonce = randHex(8);
+            return SUBTLE.sign("HMAC", sk, new TextEncoder().encode(ts + "." + nonce + "." + bodyB64)).then(function (sg) {
+              return new Promise(function (res, rej) {
+                var x = new XMLHttpRequest();
+                x.open(method, url, true);
+                x.setRequestHeader("Content-Type", "application/octet-stream");
+                x.setRequestHeader("X-Zimo-Key", API_KEY);
+                x.setRequestHeader("X-Key", u8ToB64(ek2));
+                x.setRequestHeader("X-IV", u8ToB64(ivO));
+                x.setRequestHeader("X-Key2", u8ToB64(ek1));
+                x.setRequestHeader("X-IV2", u8ToB64(ivI));
+                x.setRequestHeader("X-Ts", String(ts));
+                x.setRequestHeader("X-Nonce", nonce);
+                x.setRequestHeader("X-Sig", hexOf(new Uint8Array(sg)));
+                var dv = devHead();
+                if (dv) x.setRequestHeader("X-Dev", dv);
+                x.timeout = timeout || 12000;
+                x.onload = function () {
+                  if (x.status === 0) { rej(new Error("net")); return; }
+                  var enc = x.getResponseHeader("X-Enc");
+                  var rivO = x.getResponseHeader("X-IV");
+                  var rivI = x.getResponseHeader("X-IV2");
+                  if (enc === "2" && rivO && rivI) {
+                    SUBTLE.decrypt({ name: "AES-GCM", iv: b64ToU8(rivO) }, ak2, b64ToU8(x.responseText)).then(function (outer) {
+                      return SUBTLE.decrypt({ name: "AES-GCM", iv: b64ToU8(rivI) }, ak1, b64ToU8(new TextDecoder().decode(outer)));
+                    }).then(function (pt) {
+                      var j = null;
+                      try { j = JSON.parse(new TextDecoder().decode(pt)); } catch (e) { j = null; }
+                      res({ status: x.status, json: j });
+                    }, function (e) { rej(new Error("dec2")); });
+                    return;
+                  }
+                  if (enc === "1" && rivO) {
+                    SUBTLE.decrypt({ name: "AES-GCM", iv: b64ToU8(rivO) }, ak2, b64ToU8(x.responseText))
+                      .then(function (pt) {
+                        var j = null;
+                        try { j = JSON.parse(new TextDecoder().decode(pt)); } catch (e) { j = null; }
+                        res({ status: x.status, json: j });
+                      }, function (e) { rej(new Error("dec1")); });
+                    return;
+                  }
+                  rej(new Error("plainresp"));
+                };
+                x.onerror = x.ontimeout = function () { rej(new Error("net")); };
+                x.send(bodyB64);
+              });
+            });
+          });
+        });
+      });
+    });
+  }
+
+  /* method/url/obj: 明文对象；返回 {status, json}；双层失败自动回退单层 */
+  function encSend(method, url, obj, timeout) {
+    return encSendV2(method, url, obj, timeout).catch(function (e) {
+      var m = String(e && e.message || "");
+      if (m === "net") throw e;
+      return encSendV1(method, url, obj, timeout);
     });
   }
 
