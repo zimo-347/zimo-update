@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v6 增加访问登记：每次同步上报用户与设备信息，服务端记录 IP"
+  "note": "v7 访问登记补上版本号上报（app.js 暴露 ZIMO_VER）"
 }
