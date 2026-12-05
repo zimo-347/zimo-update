@@ -1,10 +1,10 @@
 {
-  "versionCode": 15,
-  "versionName": "1.0.0.1",
+  "versionCode": 16,
+  "versionName": "1.0.0.2",
   "file": "zimo-params.apk",
-  "md5": "4989fce81e5d050ae858b2291b748c42",
+  "md5": "1816144fe2d9b5426da91f795883958f",
   "size": 210183,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 版本号改为 1.0.0.1（code 15），解决旧版显示同版本无法更新\n2. 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body 为 base64 密文\n3. 拉取改走 POST /api/pull，推送仍为 POST /api/state；服务端同时兼容明文"
+  "notes": "1. 版本号 1.0.0.2（code 16），覆盖安装后自动清除旧热更与 WebView 缓存\n2. 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body 为 base64 密文\n3. 拉取改走 POST /api/pull，推送仍为 POST /api/state；服务端同时兼容明文"
 }
