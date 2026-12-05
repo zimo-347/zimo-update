@@ -215,6 +215,27 @@
     return pubLoading;
   }
 
+  /* 设备登记头：把当前用户 + 设备信息带给服务端（服务端另记 IP） */
+  function devHead() {
+    try {
+      var uid = 0, name = "";
+      try { uid = parseInt(getKV("zimo_session") || "0", 10) || 0; } catch (e) {}
+      var db = load();
+      if (uid && db.users) {
+        for (var i = 0; i < db.users.length; i++) {
+          if (db.users[i] && db.users[i].id === uid) { name = db.users[i].name || ""; break; }
+        }
+      }
+      var ua = global.navigator ? (global.navigator.userAgent || "") : "";
+      var plat = /Android/i.test(ua) ? "Android" : (/iPhone|iPad/i.test(ua) ? "iOS" : (/Windows/i.test(ua) ? "Windows" : (/Mac OS/i.test(ua) ? "macOS" : "Web")));
+      var o = {
+        uid: uid, name: name, plat: plat, ver: (global.APP_VER || ""), ua: ua,
+        sw: (global.screen ? global.screen.width : 0), sh: (global.screen ? global.screen.height : 0)
+      };
+      return global.btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    } catch (e) { return ""; }
+  }
+
   /* method/url/obj: 明文对象；返回 {status, json} */
   function encSend(method, url, obj, timeout) {
     return pubPromise().then(function (pk) {
@@ -231,6 +252,8 @@
               x.setRequestHeader("X-Zimo-Key", API_KEY);
               x.setRequestHeader("X-Key", u8ToB64(new Uint8Array(ek)));
               x.setRequestHeader("X-IV", u8ToB64(iv));
+              var dv = devHead();
+              if (dv) x.setRequestHeader("X-Dev", dv);
               x.timeout = timeout || 12000;
               x.onload = function () {
                 if (x.status === 0) { rej(new Error("net")); return; }
@@ -276,6 +299,8 @@
     var x = new XMLHttpRequest();
     x.open("GET", base + "api/state?_=" + Date.now(), true);
     x.setRequestHeader("X-Zimo-Key", API_KEY);
+    var dv1 = devHead();
+    if (dv1) x.setRequestHeader("X-Dev", dv1);
     x.timeout = 12000;
     x.onload = function () {
       var j = null;
@@ -335,6 +360,8 @@
     x.open("POST", base + "api/state", true);
     x.setRequestHeader("Content-Type", "application/json");
     x.setRequestHeader("X-Zimo-Key", API_KEY);
+    var dv2 = devHead();
+    if (dv2) x.setRequestHeader("X-Dev", dv2);
     x.timeout = 20000;
     x.onload = function () {
       var j = null;
