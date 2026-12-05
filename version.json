@@ -1,10 +1,10 @@
 {
-  "versionCode": 25,
-  "versionName": "1.2.3.0",
+  "versionCode": 26,
+  "versionName": "1.2.4.0",
   "file": "zimo-params.apk",
-  "md5": "87912bc52220f4db20b2f118ba264f56",
+  "md5": "1dbb2a615714fbe5d8831dccf5cbd1f1",
   "size": 230663,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 接口改走 Cloudflare 边缘域名，客户端不再携带源站地址\n2. 官方号密码服务端锁定，App 内改密直写服务器\n3. 修复换线路后拉不到最新库导致登录判错"
+  "notes": "1. 返回手势也会提示“再按一次退出”，不再一点就退出\n2. 悬浮窗只有“参数”条目点击复制，贴吧等点击展开看详情\n3. 接口仍走 Cloudflare 边缘域名，客户端不带源站地址"
 }
