@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v2 取消 123456 万能密码"
+  "note": "v3 分区改为 en/czr/pink/夜猫子/ap/doom/小熊猫/run/fi电/ace/ct/ptr"
 }
