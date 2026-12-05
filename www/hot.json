@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 21,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v19 1.1.5.0：App 内改密码直写服务器并保留官方号密码，修复改完登不上"
+  "note": "v21：源站换 IP，接口地址改 185.243.42.31，修复换 IP 后拉不到库"
 }
