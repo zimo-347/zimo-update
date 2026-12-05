@@ -1,10 +1,10 @@
 {
-  "versionCode": 14,
-  "versionName": "1.0.0",
+  "versionCode": 15,
+  "versionName": "1.0.0.1",
   "file": "zimo-params.apk",
-  "md5": "97666b8c550f659ee2600fe621155f46",
+  "md5": "51ef6b2badd5ad52699a41c6cf65a5aa",
   "size": 210183,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body 为 base64 密文，抓包只看到密文\n2. 拉取改走 POST /api/pull（GET 不能带请求体），推送仍是 POST /api/state\n3. 服务端同时兼容明文，老版本不装也能继续用；加密失败自动回落明文，不影响登录和同步"
+  "notes": "1. 版本号改为 1.0.0.1（code 15），解决旧版显示同版本无法更新\n2. 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body 为 base64 密文\n3. 拉取改走 POST /api/pull，推送仍为 POST /api/state；服务端同时兼容明文"
 }
