@@ -158,7 +158,10 @@
   var API_KEY = "zimo-params-2026-k3y";
   var pushing = false, pendingAgain = false, pushTimer = null;
 
-  function apiBase() { return getKV(API_KV) || ""; }
+  /* 直连备用地址：隧道传大快照会被截断，拉不动时自动切这里 */
+  var API_ALT = "http://185.243.42.31:8100/";
+
+  function apiBase() { return getKV(API_KV) || API_ALT; }
   function setApiBase(b) {
     if (!b) return;
     setKV(API_KV, String(b).replace(/\/+$/, "") + "/");
@@ -405,6 +408,16 @@
     if (cb) cb("same");
   }
 
+  /* 拉取失败时自动切直连再试一次（隧道传大快照会被截断） */
+  function pullRetry(base, cb, firstTry) {
+    if (firstTry && (base || "").replace(/\/+$/, "") !== API_ALT.replace(/\/+$/, "")) {
+      try { setApiBase(API_ALT); } catch (e) {}
+      pull(function (st) { if (st === "fail" && cb) cb("fail"); else if (cb) cb(st); });
+      return;
+    }
+    if (cb) cb("fail");
+  }
+
   function pullPlain(base, cb) {
     var x = new XMLHttpRequest();
     x.open("GET", base + "api/state?_=" + Date.now(), true);
@@ -415,9 +428,10 @@
     x.onload = function () {
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+      if (!j || !j.ok) { pullRetry(base, cb, true); return; }
       applyPull(j, cb);
     };
-    x.onerror = x.ontimeout = function () { if (cb) cb("fail"); };
+    x.onerror = x.ontimeout = function () { pullRetry(base, cb, true); };
     x.send();
   }
 
@@ -426,6 +440,7 @@
     if (!base) { if (cb) cb("noapi"); return; }
     if (SUBTLE) {
       encSend("POST", base + "api/pull?_=" + Date.now(), {}, 12000).then(function (r) {
+        if (!r || !r.json || !r.json.ok) { pullRetry(base, cb, true); return; }
         applyPull(r.json, cb);
       }, function () { pullPlain(base, cb); });
       return;
