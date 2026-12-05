@@ -159,7 +159,7 @@
 
   /* ---------- 会话 ---------- */
   function applyUser(u) {
-    S.uid = u.id; S.name = u.name; S.exp = u.exp || 0; S.points = u.points || 0; S.isAdmin = u.is_admin ? 1 : 0;
+    S.uid = u.id; S.name = u.name; S.exp = u.exp || 0; S.points = u.points || 0; S.isAdmin = Number(u.is_admin) === 1 ? 1 : 0;
   }
   function refreshS() {
     var u = userById(S.uid);
@@ -456,7 +456,7 @@
       Store.save();
       applyUser(u);
       enterMain();
-      toast(u.is_admin ? "注册成功，你是第一个账号，已获得官方权限" : "注册成功");
+      toast(Number(u.is_admin) === 1 ? "注册成功，你是第一个账号，已获得官方权限" : "注册成功");
     }, 30);
   }
 
@@ -664,7 +664,7 @@
       html += '<div class="rank-row' + (u.id === S.uid ? " me" : "") + '">' +
         '<div class="rank-no' + (top ? " top" : "") + '">' + (top ? marks[i] : i + 1) + '</div>' +
         '<div class="rank-name">' + esc(u.name) + (u.id === S.uid ? "（我）" : "") +
-        (u.is_admin ? ' <span class="pin-mark">官方</span>' : "") + '</div>' +
+        (Number(u.is_admin) === 1 ? ' <span class="pin-mark">官方</span>' : "") + '</div>' +
         '<div class="rank-exp">Lv' + lv + ' · ' + (u.exp || 0) + ' 经验</div></div>';
     });
     $("rankList").innerHTML = html;
@@ -675,9 +675,9 @@
     var u = userById(S.uid);
     var lv = levelOf(u.exp || 0);
     $("meAvatar").textContent = (u.name || "?").slice(0, 1);
-    $("meName").innerHTML = esc(u.name) + (u.is_admin ? ' <span class="pin-mark">官方</span>' : '');
+    $("meName").innerHTML = esc(u.name) + (Number(u.is_admin) === 1 ? ' <span class="pin-mark">官方</span>' : '');
     $("meMeta").textContent = "Lv" + lv + " · " + LV_NAME[lv] + "　经验 " + (u.exp || 0) +
-      "　积分 " + (u.points || 0) + "　保留 " + maxDays(lv, u.is_admin) + " 天";
+      "　积分 " + (u.points || 0) + "　保留 " + maxDays(lv, Number(u.is_admin) === 1) + " 天";
 
     var mine = D.params.filter(function (p) { return p.author_id === S.uid; });
     var favN = D.favs.filter(function (f) { return f.user_id === S.uid; }).length;
@@ -990,7 +990,7 @@
     if (me) {
       var lv = levelOf(me.exp || 0);
       meItems = [
-        { t: (me.name || "") + " · Lv" + lv + " " + (LV_NAME[lv] || ""), c: "经验 " + (me.exp || 0) + " · 积分 " + (me.points || 0) + " · 保留 " + maxDays(lv, me.is_admin) + " 天" },
+        { t: (me.name || "") + " · Lv" + lv + " " + (LV_NAME[lv] || ""), c: "经验 " + (me.exp || 0) + " · 积分 " + (me.points || 0) + " · 保留 " + maxDays(lv, Number(me.is_admin) === 1) + " 天" },
         { t: "我发布的参数 " + mine.length + " 条", c: mine.length ? clip(mine[0].title, 40) : "还没发布过" },
         { t: "我的收藏 " + myFavs.length + " 条", c: myFavs.length ? clip(myFavs[0].title, 40) : "还没收藏" },
         { t: "累计签到 " + signDays() + " 天", c: "数据位置：" + (Store.sync.apiBase() ? "云端" : "本机") }
@@ -1019,7 +1019,7 @@
       { n: "贴吧", items: posts }
     ];
     var meHead = me
-      ? { n: me.name || "", lv: levelOf(me.exp || 0), admin: me.is_admin ? 1 : 0, cnt: ps.length }
+      ? { n: me.name || "", lv: levelOf(me.exp || 0), admin: Number(me.is_admin) === 1 ? 1 : 0, cnt: ps.length }
       : { n: "子墨参数", lv: 0, admin: 0, cnt: ps.length };
     return JSON.stringify({ me: meHead, tabs: tabs });
   }
