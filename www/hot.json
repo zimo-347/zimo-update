@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v4 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body base64 密文；不支持时自动回落明文"
+  "note": "v5 版本号改为 1.0.0.1（code 15），接口加密照旧"
 }
