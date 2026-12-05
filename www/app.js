@@ -432,22 +432,18 @@
       var ok = false;
       try { ok = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok = false; }
       if (!ok) {
-        // 可能云端刚改过密码，先拉一次最新快照再判定
-        if (Store.sync && Store.sync.apiBase && Store.sync.apiBase()) {
-          $("loginMsg").textContent = "同步云端…";
-          Store.sync.pull(function (st) {
-            if (st === "reload") { setTimeout(function () { location.reload(); }, 120); return; }
-            var ok2 = false;
-            try { ok2 = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok2 = false; }
-            if (!ok2) { $("loginMsg").textContent = "密码不对"; return; }
-            $("loginMsg").textContent = "";
-            applyUser(u);
-            enterMain();
-            toast("欢迎回来，" + u.name);
-          });
-          return;
-        }
-        $("loginMsg").textContent = "密码不对";
+        // 本地快照可能过期：直接问服务端要当前密码哈希再判一次
+        $("loginMsg").textContent = "同步云端…";
+        (Store.fetchPwd ? Store.fetchPwd(u) : Promise.resolve(null)).then(function (p) {
+          if (p && p.pwd) {
+            u.pwd = p.pwd;
+            u.salt = p.salt || "";
+            var ok3 = false;
+            try { ok3 = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok3 = false; }
+            if (ok3) { try { Store.save(); } catch (e) {} done(); return; }
+          }
+          $("loginMsg").textContent = "密码不对";
+        }, function () { $("loginMsg").textContent = "密码不对"; });
         return;
       }
       function done() {
