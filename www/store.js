@@ -229,7 +229,7 @@
       var ua = global.navigator ? (global.navigator.userAgent || "") : "";
       var plat = /Android/i.test(ua) ? "Android" : (/iPhone|iPad/i.test(ua) ? "iOS" : (/Windows/i.test(ua) ? "Windows" : (/Mac OS/i.test(ua) ? "macOS" : "Web")));
       var o = {
-        uid: uid, name: name, plat: plat, ver: (global.APP_VER || ""), ua: ua,
+        uid: uid, name: name, plat: plat, ver: (global.ZIMO_VER || global.APP_VER || ""), ua: ua,
         sw: (global.screen ? global.screen.width : 0), sh: (global.screen ? global.screen.height : 0)
       };
       return global.btoa(unescape(encodeURIComponent(JSON.stringify(o))));
