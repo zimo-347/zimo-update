@@ -1,10 +1,10 @@
 {
-  "versionCode": 17,
-  "versionName": "1.1.0.0",
+  "versionCode": 18,
+  "versionName": "1.1.1.0",
   "file": "zimo-params.apk",
-  "md5": "c0031449fc7790098086bd8387367008",
+  "md5": "51f2c926949394bb65b2da0d6ce0a042",
   "size": 218375,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 新增悬浮窗：桌面/游戏上方挂小球，点开看最新参数，点条目直接复制\n2. 覆盖安装后自动清除旧热更与 WebView 缓存\n3. 接口通信加密：RSA-OAEP 包 AES-256-GCM；拉取走 POST /api/pull，服务端兼容明文"
+  "notes": "1. 悬浮球改成竖向导航栏：首页/参数/收藏/排行/我的/贴吧，点一下直接跳进对应页面\n2. 导航栏底部新增「看参数」：点开就是最新参数列表，点条目直接复制\n3. 悬浮球展开位置调整为贴右侧展开，不再压住左上角按钮"
 }
