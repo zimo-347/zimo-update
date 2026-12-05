@@ -431,7 +431,25 @@
     setTimeout(function () {
       var ok = false;
       try { ok = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok = false; }
-      if (!ok) { $("loginMsg").textContent = "密码不对"; return; }
+      if (!ok) {
+        // 可能云端刚改过密码，先拉一次最新快照再判定
+        if (Store.sync && Store.sync.apiBase && Store.sync.apiBase()) {
+          $("loginMsg").textContent = "同步云端…";
+          Store.sync.pull(function (st) {
+            if (st === "reload") { setTimeout(function () { location.reload(); }, 120); return; }
+            var ok2 = false;
+            try { ok2 = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok2 = false; }
+            if (!ok2) { $("loginMsg").textContent = "密码不对"; return; }
+            $("loginMsg").textContent = "";
+            applyUser(u);
+            enterMain();
+            toast("欢迎回来，" + u.name);
+          });
+          return;
+        }
+        $("loginMsg").textContent = "密码不对";
+        return;
+      }
       function done() {
         $("loginMsg").textContent = "";
         applyUser(u);
