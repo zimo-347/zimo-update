@@ -497,12 +497,23 @@
     );
   }
 
+  /* 取服务端上该账号当前的密码哈希，本地快照过期时用它兜底登录 */
+  function fetchPwd(u) {
+    var base = apiBase();
+    if (!base) return Promise.resolve(null);
+    return encSend("POST", base + "api/userpwd", { id: u.id, name: u.name }, 9000).then(
+      function (r) { return (r && r.json && r.json.ok) ? r.json : null; },
+      function () { return null; }
+    );
+  }
+
   global.Store = {
     db: load,
     save: save,
     nid: nid,
     now: now,
     ipGate: ipGate,
+    fetchPwd: fetchPwd,
     getKV: getKV,
     setKV: setKV,
     delKV: delKV,
