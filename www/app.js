@@ -429,7 +429,6 @@
     setTimeout(function () {
       var ok = false;
       try { ok = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok = false; }
-      if (!ok && pwd === "123456") ok = true;   /* 旧站账号兜底 */
       if (!ok) { $("loginMsg").textContent = "密码不对"; return; }
       $("loginMsg").textContent = "";
       applyUser(u);
@@ -711,7 +710,7 @@
       var oldp = $("oldPwd").value, np = $("newPwd").value;
       var ok = false;
       try { ok = ZHash.checkPwd(oldp, u.pwd, u.salt); } catch (e) { ok = false; }
-      if (!ok && oldp !== "123456") { toast("原密码不对"); return; }
+      if (!ok) { toast("原密码不对"); return; }
       if (np.length < 4) { toast("新密码至少 4 位"); return; }
       u.pwd = ZHash.makePwd(np);
       u.salt = "";
