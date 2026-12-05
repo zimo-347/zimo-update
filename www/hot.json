@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v3 分区改为 en/czr/pink/夜猫子/ap/doom/小熊猫/run/fi电/ace/ct/ptr"
+  "note": "v4 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body base64 密文；不支持时自动回落明文"
 }
