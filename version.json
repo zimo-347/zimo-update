@@ -1,9 +1,9 @@
 {
-  "versionCode": 2,
-  "versionName": "1.2.0",
+  "versionCode": 3,
+  "versionName": "1.3.0",
   "file": "zimo-params.apk",
   "url": "https://cdn.jsdelivr.net/gh/zimo-347/zimo-update@main/zimo-params.apk",
-  "md5": "a81fb45a011f6c7013452e4f8b84eccd",
-  "size": 91334,
-  "notes": "1.2.0\n· 新增云端版本检测，可在应用内一键下载更新\n· 我的页新增“检查更新”与版本信息"
+  "md5": "1ab39f4dabe3f82faf962137c0e7022b",
+  "size": 95430,
+  "notes": "1. 全新单色液态玻璃皮肤（Monochrome Glass）\n2. 卡片、底栏、弹层统一玻璃质感 + 镜面亮边\n3. 修复「我的」页按钮被裁切\n4. 动效只保留 transform/opacity，滑动更跟手"
 }
