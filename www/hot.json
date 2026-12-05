@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v8 1.0.0.2：更新后自动清缓存，访问登记带版本号"
+  "note": "v9 1.1.0.0：悬浮窗入口（我的 → 悬浮窗）"
 }
