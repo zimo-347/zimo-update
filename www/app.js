@@ -8,7 +8,7 @@
   var CATS = ["综合", "绘画", "文本", "角色", "图像参数", "其他"];
 
   /* 云端更新：只读版本清单，业务数据一律不上传 */
-  var APP_CODE = 11;
+  var APP_CODE = 12;
   var APP_VER = "1.0.0";
   /* 多个备用源：原生并发拉取，取 versionCode 最高的那份，避免单节点缓存过期 */
   var UPDATE_BASES = [
