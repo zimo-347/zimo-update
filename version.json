@@ -1,10 +1,10 @@
 {
-  "versionCode": 28,
-  "versionName": "1.2.6.0",
+  "versionCode": 29,
+  "versionName": "1.2.7.0",
   "file": "zimo-params.apk",
-  "md5": "5ba3815b2751de09911a2b190b548eb2",
+  "md5": "2d51c875befbd55df9e0dced48624dab",
   "size": 242951,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 网易改用官方直链，返回 mp4 时自动改 mp3 播放\n2. 新增咪咕、B站两个音源，网易/酷我/咪咕/B站可单选也可合并搜\n3. 搜歌不用跳页面，悬浮窗里直接输入、选音源、点一首就放\n4. 悬浮窗首屏收紧：帧率环和数据压成一条，内容区更高"
+  "notes": "1. 面板不再压住小球，打开时自动摆在球旁边\n2. 面板不透明度提高（98/92/84），后面聊天气泡不再透进来\n3. 音乐列表改成编号+封面+歌名+时长，正在放的那行高亮\n4. 一首放完自动接下一首，加了上一首/下一首和“全部播放”\n5. 新增猫耳音源（只收免费条目）"
 }
