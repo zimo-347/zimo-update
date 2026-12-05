@@ -421,7 +421,7 @@
   /* ---------- 登录/注册 ---------- */
   function login() {
     var name = $("loginName").value.trim();
-    var pwd = $("loginPwd").value;
+    var pwd = ($("loginPwd").value||"").replace(/^[\s\u3000]+|[\s\u3000]+$/g,"");
     var msg = $("loginMsg");
     if (!name) { msg.textContent = "请输入账号"; return; }
     var u = null;
@@ -469,7 +469,7 @@
 
   function register() {
     var name = $("loginName").value.trim();
-    var pwd = $("loginPwd").value;
+    var pwd = ($("loginPwd").value||"").replace(/^[\s\u3000]+|[\s\u3000]+$/g,"");
     var msg = $("loginMsg");
     if (name.length < 2 || name.length > 16) { msg.textContent = "账号 2–16 个字符"; return; }
     if (pwd.length < 4) { msg.textContent = "密码至少 4 位"; return; }
