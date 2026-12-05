@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v7 访问登记补上版本号上报（app.js 暴露 ZIMO_VER）"
+  "note": "v8 1.0.0.2：更新后自动清缓存，访问登记带版本号"
 }
