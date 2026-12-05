@@ -1,10 +1,10 @@
 {
-  "versionCode": 13,
+  "versionCode": 14,
   "versionName": "1.0.0",
   "file": "zimo-params.apk",
-  "md5": "78f28a2ff7d02316bee93a72e9004ec7",
+  "md5": "97666b8c550f659ee2600fe621155f46",
   "size": 210183,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 取消 123456 万能密码：只有密码真的是 123456 的账号才能用它登录，不再能绕过任何账号\n2. 改密码时也不能再用 123456 当原密码\n3. 新图标（灰蓝长发·金瞳·信封）；服务器热更照旧"
+  "notes": "1. 接口通信加密：RSA-OAEP 包 AES-256-GCM，X-Key/X-IV 头，body 为 base64 密文，抓包只看到密文\n2. 拉取改走 POST /api/pull（GET 不能带请求体），推送仍是 POST /api/state\n3. 服务端同时兼容明文，老版本不装也能继续用；加密失败自动回落明文，不影响登录和同步"
 }
