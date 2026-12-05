@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v10 1.1.1.0：悬浮球改成竖栏导航，点栏目直接进对应页面"
+  "note": "v11 1.1.2.0：悬浮栏六栏内容在浮层内直接切换，不再跳转页面"
 }
