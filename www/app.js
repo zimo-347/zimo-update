@@ -8,8 +8,8 @@
   var CATS = ["en", "czr", "pink", "夜猫子", "ap", "doom", "小熊猫", "run", "fi电", "ace", "ct", "ptr"];
 
   /* 云端更新：只读版本清单，业务数据一律不上传 */
-  var APP_CODE = 19;
-  var APP_VER = "1.1.2.0";
+  var APP_CODE = 20;
+  var APP_VER = "1.1.3.0";
   /* 给数据层（store.js）上报设备信息时用 */
   try { window.ZIMO_VER = APP_VER; window.ZIMO_CODE = APP_CODE; } catch (e) {}
   /* 多个备用源：原生并发拉取，取 versionCode 最高的那份，避免单节点缓存过期 */
@@ -962,8 +962,12 @@
       return str.length > n ? str.slice(0, n) + "…" : str;
     }
     var ps = (D.params || []).slice().sort(function (a, b) { return b.id - a.id; });
+    function imgOf(p) {
+      var u = (p && p.img) ? String(p.img) : "";
+      return (u && u.length < 300000) ? u : "";
+    }
     function P(p) {
-      return { t: (p.title || "") + (p.cat ? " · " + p.cat : ""), c: p.content || "" };
+      return { t: (p.title || "") + (p.cat ? " · " + p.cat : ""), c: p.content || "", img: imgOf(p) };
     }
     var me = (S.uid ? userById(S.uid) : null);
     var myFavs = (D.favs || []).filter(function (f) { return f.user_id === S.uid; })
@@ -994,11 +998,14 @@
     } else {
       meItems = [{ t: "未登录", c: "回 App 登录后这里显示账号信息" }];
     }
+    var imgBudget = 6;
     var posts = (D.posts || []).slice().sort(function (a, b) {
       if (!!b.pinned !== !!a.pinned) return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
       return b.id - a.id;
     }).slice(0, 20).map(function (p) {
-      return { t: (p.pinned ? "[置顶] " : "") + (p.title || ""), c: clip(p.content, 80) };
+      var im = "";
+      if (imgBudget > 0 && imgOf(p)) { im = imgOf(p); imgBudget--; }
+      return { t: (p.pinned ? "[置顶] " : "") + (p.title || ""), c: clip(p.content, 80), img: im };
     });
     var homeItems = [
       { t: "共 " + ps.length + " 条参数 · 收藏 " + myFavs.length + " 条", c: "第 1 栏看最新，第 2 栏看全部" }
@@ -1011,7 +1018,10 @@
       { n: "我的", items: meItems },
       { n: "贴吧", items: posts }
     ];
-    return JSON.stringify({ tabs: tabs });
+    var meHead = me
+      ? { n: me.name || "", lv: levelOf(me.exp || 0), admin: me.is_admin ? 1 : 0, cnt: ps.length }
+      : { n: "子墨参数", lv: 0, admin: 0, cnt: ps.length };
+    return JSON.stringify({ me: meHead, tabs: tabs });
   }
 
   try { if (window.ZimoNative && ZimoNative.setFloatData) ZimoNative.setFloatData(floatPayload()); } catch (e) {}
