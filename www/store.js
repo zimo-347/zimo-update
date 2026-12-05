@@ -165,10 +165,114 @@
   }
   function syncVer() { return parseInt(getKV(SYNC_V) || "0", 10) || 0; }
 
+  /* ---------- 传输加密：RSA-OAEP(SHA-256) 包 AES-256-GCM ----------
+     每次请求随机 32 字节 AES 密钥 + 12 字节 IV：
+       X-Key = base64(RSA-OAEP(aes_key))   X-IV = base64(iv)
+       body  = base64(AES-GCM 密文+tag)
+     响应同样用该 AES 密钥加密，新 IV 在响应头 X-IV，X-Enc: 1 标记。
+     环境不支持 WebCrypto 时自动退回明文，老服务端也照常可用。 */
+  var PUB_KV = "zimo_pub_spki";
+  var SUBTLE = (global.crypto && global.crypto.subtle) ? global.crypto.subtle : null;
+  var pubKey = null, pubLoading = null;
+
+  function b64ToU8(b) {
+    b = String(b).replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var s = global.atob(b), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  }
+
+  function u8ToB64(u) {
+    var s = "";
+    for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    return global.btoa(s);
+  }
+
+  function pubPromise() {
+    if (pubKey) return Promise.resolve(pubKey);
+    if (pubLoading) return pubLoading;
+    var cached = getKV(PUB_KV);
+    var p = (cached ? Promise.resolve(cached) : new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open("GET", apiBase() + "api/pubkey?_=" + Date.now(), true);
+      x.timeout = 10000;
+      x.onload = function () {
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+        if (j && j.ok && j.pub) res(j.pub); else rej(new Error("nopub"));
+      };
+      x.onerror = x.ontimeout = function () { rej(new Error("nopub")); };
+      x.send();
+    })).then(function (spki) {
+      setKV(PUB_KV, spki);
+      return SUBTLE.importKey("spki", b64ToU8(spki), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+    });
+    pubLoading = p.then(function (k) { pubKey = k; return k; }, function (e) {
+      pubLoading = null;
+      throw e;
+    });
+    return pubLoading;
+  }
+
+  /* method/url/obj: 明文对象；返回 {status, json} */
+  function encSend(method, url, obj, timeout) {
+    return pubPromise().then(function (pk) {
+      var raw = global.crypto.getRandomValues(new Uint8Array(32));
+      var iv = global.crypto.getRandomValues(new Uint8Array(12));
+      return SUBTLE.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]).then(function (ak) {
+        var plain = new TextEncoder().encode(JSON.stringify(obj || {}));
+        return SUBTLE.encrypt({ name: "AES-GCM", iv: iv }, ak, plain).then(function (ct) {
+          return SUBTLE.encrypt({ name: "RSA-OAEP" }, pk, raw).then(function (ek) {
+            return new Promise(function (res, rej) {
+              var x = new XMLHttpRequest();
+              x.open(method, url, true);
+              x.setRequestHeader("Content-Type", "application/octet-stream");
+              x.setRequestHeader("X-Zimo-Key", API_KEY);
+              x.setRequestHeader("X-Key", u8ToB64(new Uint8Array(ek)));
+              x.setRequestHeader("X-IV", u8ToB64(iv));
+              x.timeout = timeout || 12000;
+              x.onload = function () {
+                if (x.status === 0) { rej(new Error("net")); return; }
+                var riv = x.getResponseHeader("X-IV");
+                if (riv && x.getResponseHeader("X-Enc") === "1") {
+                  SUBTLE.decrypt({ name: "AES-GCM", iv: b64ToU8(riv) }, ak, b64ToU8(x.responseText))
+                    .then(function (pt) {
+                      var j = null;
+                      try { j = JSON.parse(new TextDecoder().decode(pt)); } catch (e) { j = null; }
+                      res({ status: x.status, json: j });
+                    }, function (e) { rej(e); });
+                  return;
+                }
+                var j2 = null;
+                try { j2 = JSON.parse(x.responseText); } catch (e2) { j2 = null; }
+                res({ status: x.status, json: j2 });
+              };
+              x.onerror = x.ontimeout = function () { rej(new Error("net")); };
+              x.send(u8ToB64(new Uint8Array(ct)));
+            });
+          });
+        });
+      });
+    });
+  }
+
+
   /* 拉服务端最新快照；服务端更新则覆盖本地并回调 "reload" */
-  function pull(cb) {
-    var base = apiBase();
-    if (!base) { if (cb) cb("noapi"); return; }
+  function applyPull(j, cb) {
+    if (!j || !j.ok) { if (cb) cb("fail"); return; }
+    if (j.version > syncVer() && j.payload) {
+      try { setKV(KEY, j.payload); } catch (e) {}
+      setKV(SYNC_V, String(j.version));
+      DB = null;
+      if (cb) cb("reload");
+      return;
+    }
+    setKV(SYNC_V, String(j.version));
+    if (cb) cb("same");
+  }
+
+  function pullPlain(base, cb) {
     var x = new XMLHttpRequest();
     x.open("GET", base + "api/state?_=" + Date.now(), true);
     x.setRequestHeader("X-Zimo-Key", API_KEY);
@@ -176,55 +280,69 @@
     x.onload = function () {
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
-      if (!j || !j.ok) { if (cb) cb("fail"); return; }
-      if (j.version > syncVer() && j.payload) {
-        try { setKV(KEY, j.payload); } catch (e) {}
-        setKV(SYNC_V, String(j.version));
-        DB = null;
-        if (cb) cb("reload");
-        return;
-      }
-      setKV(SYNC_V, String(j.version));
-      if (cb) cb("same");
+      applyPull(j, cb);
     };
     x.onerror = x.ontimeout = function () { if (cb) cb("fail"); };
     x.send();
   }
 
+  function pull(cb) {
+    var base = apiBase();
+    if (!base) { if (cb) cb("noapi"); return; }
+    if (SUBTLE) {
+      encSend("POST", base + "api/pull?_=" + Date.now(), {}, 12000).then(function (r) {
+        applyPull(r.json, cb);
+      }, function () { pullPlain(base, cb); });
+      return;
+    }
+    pullPlain(base, cb);
+  }
+
   /* 推本地快照；版本冲突（别的设备先改）时采信服务端并重载 */
+  function afterPush(status, j) {
+    pushing = false;
+    if (status === 200 && j && j.ok) {
+      setKV(SYNC_V, String(j.version));
+    } else if (status === 409 && j && j.payload) {
+      try { setKV(KEY, j.payload); } catch (e) {}
+      setKV(SYNC_V, String(j.version));
+      DB = null;
+      setTimeout(function () {
+        if (global.ZimoNative && global.ZimoNative.toast) {
+          try { global.ZimoNative.toast("数据已在其它设备更新，已同步最新"); } catch (e) {}
+        }
+        global.location.reload();
+      }, 400);
+      return;
+    }
+    if (pendingAgain) { pendingAgain = false; push(); }
+  }
+
   function push() {
     var base = apiBase();
     if (!base) return;
     if (pushing) { pendingAgain = true; return; }
     pushing = true;
-    var body = JSON.stringify({ base: syncVer(), payload: JSON.stringify(load()) });
+    var obj = { base: syncVer(), payload: JSON.stringify(load()) };
+    if (SUBTLE) {
+      /* 加密通道：网络失败不重发明文，避免同一次修改写两次库 */
+      encSend("POST", base + "api/state", obj, 20000).then(function (r) {
+        afterPush(r.status, r.json);
+      }, function () { pushing = false; });
+      return;
+    }
     var x = new XMLHttpRequest();
     x.open("POST", base + "api/state", true);
     x.setRequestHeader("Content-Type", "application/json");
     x.setRequestHeader("X-Zimo-Key", API_KEY);
     x.timeout = 20000;
     x.onload = function () {
-      pushing = false;
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
-      if (x.status === 200 && j && j.ok) {
-        setKV(SYNC_V, String(j.version));
-      } else if (x.status === 409 && j && j.payload) {
-        try { setKV(KEY, j.payload); } catch (e) {}
-        setKV(SYNC_V, String(j.version));
-        DB = null;
-        setTimeout(function () {
-          if (global.ZimoNative && global.ZimoNative.toast) {
-            try { global.ZimoNative.toast("数据已在其它设备更新，已同步最新"); } catch (e) {}
-          }
-          global.location.reload();
-        }, 400);
-        return;
-      }
-      if (pendingAgain) { pendingAgain = false; push(); }
+      afterPush(x.status, j);
     };
     x.onerror = x.ontimeout = function () { pushing = false; };
-    x.send(body);
+    x.send(JSON.stringify(obj));
   }
 
   function schedulePush() {
