@@ -1,0 +1,9 @@
+{
+  "versionCode": 2,
+  "versionName": "1.2.0",
+  "file": "zimo-params.apk",
+  "url": "https://cdn.jsdelivr.net/gh/zimo-347/zimo-update@main/zimo-params.apk",
+  "md5": "a81fb45a011f6c7013452e4f8b84eccd",
+  "size": 91334,
+  "notes": "1.2.0\n· 新增云端版本检测，可在应用内一键下载更新\n· 我的页新增“检查更新”与版本信息"
+}
