@@ -1,10 +1,10 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.0.5",
+  "versionCode": 8,
+  "versionName": "1.0.0",
   "file": "zimo-params.apk",
-  "md5": "8eaca8fec149f29e8e846a2f51b81912",
+  "md5": "26609e766c81265e2cfa3deb5c6677c8",
   "size": 99526,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 管理功能从 App 剥离，改用独立管理后台（网页版，与 App 分开访问）\n2. App 内不再有「发布公告」等管理入口，普通用户界面更干净\n3. 置顶、删除他人内容等权限收归后台\n4. 修复云端数据中文显示为 ? 的问题\n5. 云端同步与应用内强制更新保持不变"
+  "notes": "1. 我们回来了：数据全部在云端，中文乱码已修复\n2. App 只保留使用功能，管理后台拆分为独立软件（Windows / 安卓）\n3. 版本号统一为 1.0.0\n4. 打开自动拉取云端数据，旧版本会强制更新"
 }
