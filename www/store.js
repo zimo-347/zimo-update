@@ -487,11 +487,22 @@
     pushTimer = setTimeout(function () { pushTimer = null; push(); }, 800);
   }
 
+  /* 官方号登录前的 IP 白名单校验；失败/离线一律放行，避免把自己锁在外面 */
+  function ipGate(u) {
+    var base = apiBase();
+    if (!base) return Promise.resolve({ ok: true, allow: true });
+    return encSend("POST", base + "api/ipgate", { id: u.id, name: u.name }, 9000).then(
+      function (r) { return (r && r.json) ? r.json : { ok: true, allow: true }; },
+      function () { return { ok: true, allow: true, offline: true }; }
+    );
+  }
+
   global.Store = {
     db: load,
     save: save,
     nid: nid,
     now: now,
+    ipGate: ipGate,
     getKV: getKV,
     setKV: setKV,
     delKV: delKV,
