@@ -23,7 +23,7 @@
   /* 更新方式可选：云端（GitHub）或服务器（自建），用户自己在「版本」卡片里切换 */
   var UPDATE_SERVER = [
     "https://zimoapi.serveousercontent.com/dl/",
-    "http://185.243.42.31:8100/dl/"
+    "https://designation-corporations-motherboard-regardless.trycloudflare.com/dl/"
   ];
   var UPD_SRC_KEY = "zimo_update_src";
 
