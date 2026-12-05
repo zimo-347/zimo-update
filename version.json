@@ -1,10 +1,10 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.0.4",
+  "versionCode": 7,
+  "versionName": "1.0.0.5",
   "file": "zimo-params.apk",
-  "md5": "a4dbe1ebc547a82bb966fbbde1686242",
+  "md5": "8eaca8fec149f29e8e846a2f51b81912",
   "size": 99526,
   "force": true,
   "api": "https://zimoapi.serveousercontent.com/",
-  "notes": "1. 数据改存服务器：账号、参数、收藏、贴吧、公告、签到统一云端同步，换设备登录即恢复\n2. 应用内直接下载安装，不再跳浏览器\n3. 强制更新：更新完成才能继续使用\n4. 更新弹层改为横幅 + 进度条\n5. 四路备用源取最新清单，避免节点缓存旧版本"
+  "notes": "1. 管理功能从 App 剥离，改用独立管理后台（网页版，与 App 分开访问）\n2. App 内不再有「发布公告」等管理入口，普通用户界面更干净\n3. 置顶、删除他人内容等权限收归后台\n4. 修复云端数据中文显示为 ? 的问题\n5. 云端同步与应用内强制更新保持不变"
 }
