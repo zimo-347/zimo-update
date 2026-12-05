@@ -1,5 +1,12 @@
 {
-  "version": 1,
-  "files": ["index.html", "users_data.js", "sha256.js", "store.js", "app.js", "style.css"],
-  "note": "子墨参数 1.0.0 内置页面（热更基线）。改前端后就地改文件并把 version 加 1"
+  "version": 2,
+  "files": [
+    "index.html",
+    "users_data.js",
+    "sha256.js",
+    "store.js",
+    "app.js",
+    "style.css"
+  ],
+  "note": "v2 取消 123456 万能密码"
 }
