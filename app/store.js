@@ -1,0 +1,399 @@
+/* 数据层：本地 localStorage 作缓存，云端 /api/state 作主库（整库快照 + 版本号） */
+(function (global) {
+  var KEY = "zimo_db_v1";
+  var DB = null;
+
+  /* storage 适配：localStorage 优先，不可用/写满时回退到原生 SharedPreferences */
+  var mem = {};
+  var LS_OK = false;
+  try {
+    global.localStorage.setItem("__zimo_t", "1");
+    global.localStorage.removeItem("__zimo_t");
+    LS_OK = true;
+  } catch (e) {
+    LS_OK = false;
+  }
+
+  function getKV(k) {
+    if (LS_OK) {
+      try {
+        var v = global.localStorage.getItem(k);
+        if (v !== null) return v;
+      } catch (e) {}
+    }
+    try {
+      if (global.ZimoNative && global.ZimoNative.kvGet) {
+        var n = global.ZimoNative.kvGet(k);
+        if (n) return n;
+      }
+    } catch (e2) {}
+    return k in mem ? mem[k] : null;
+  }
+
+  function setKV(k, v) {
+    if (LS_OK) {
+      try {
+        global.localStorage.setItem(k, v);
+        return true;
+      } catch (e) {}
+    }
+    try {
+      if (global.ZimoNative && global.ZimoNative.kvSet) {
+        global.ZimoNative.kvSet(k, v);
+        mem[k] = v;
+        return true;
+      }
+    } catch (e2) {}
+    mem[k] = v;
+    return true;
+  }
+
+  function delKV(k) {
+    try { if (LS_OK) global.localStorage.removeItem(k); } catch (e) {}
+    try { if (global.ZimoNative && global.ZimoNative.kvDel) global.ZimoNative.kvDel(k); } catch (e2) {}
+    delete mem[k];
+  }
+
+  function blank() {
+    return {
+      v: 1,
+      seq: { user: 0, param: 0, notice: 0, post: 0, reply: 0 },
+      users: [], params: [], favs: [], likes: [], notices: [], posts: [], replies: [], signs: [],
+      session: null
+    };
+  }
+
+  function load() {
+    if (DB) return DB;
+    try {
+      var raw = getKV(KEY);
+      DB = raw ? JSON.parse(raw) : blank();
+    } catch (e) {
+      DB = blank();
+    }
+    var b = blank();
+    for (var k in b) if (DB[k] === undefined) DB[k] = b[k];
+    for (var s in b.seq) if (!DB.seq[s]) DB.seq[s] = maxId(DB, s);
+    return DB;
+  }
+
+  function maxId(db, name) {
+    var table = { user: "users", param: "params", notice: "notices", post: "posts", reply: "replies" }[name] || (name + "s");
+    var arr = db[table] || [];
+    var m = 0;
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id > m) m = arr[i].id;
+    return m;
+  }
+
+  function save() {
+    var ok = false;
+    try {
+      ok = setKV(KEY, JSON.stringify(load()));
+    } catch (e) {
+      ok = false;
+    }
+    try { schedulePush(); } catch (e2) {}
+    return ok;
+  }
+
+  function nid(name) {
+    var db = load();
+    db.seq[name] = (db.seq[name] || 0) + 1;
+    return db.seq[name];
+  }
+
+  function now() { return Math.floor(Date.now() / 1000); }
+
+  /* 首次启动：导入随包携带的旧站用户（只迁用户，其它不迁） */
+  function seedUsers() {
+    var db = load();
+    if (db.seeded || !global.ZIMO_USERS || !global.ZIMO_USERS.length) return;
+    var names = {};
+    db.users.forEach(function (u) { names[u.name] = 1; });
+    var added = 0;
+    global.ZIMO_USERS.forEach(function (u) {
+      if (names[u.name]) return;
+      db.users.push({
+        id: nid("user"),
+        name: u.name,
+        pwd: u.pwd || "",
+        salt: u.salt || "",
+        exp: Math.min(u.exp || 0, 9999),
+        points: Math.min(u.points || 0, 9999),
+        is_admin: u.name === "子墨" ? 1 : 0,
+        title: u.title || "",
+        bio: u.bio || "",
+        created_at: u.created_at || now()
+      });
+      added++;
+    });
+    db.seeded = 1;
+    if (!db.notices.length) {
+      db.notices.push({
+        id: nid("notice"),
+        title: "欢迎来到子墨参数",
+        content: "数据统一存在服务器，换设备登录同一账号即可恢复。\n等级越高，发布参数可保留的时间越长：Lv1–3 保留 1 天，Lv4 保留 7 天，Lv5 保留 14 天，Lv6 与官方保留 30 天。",
+        created_at: now()
+      });
+    }
+    save();
+  }
+
+  function ensureNotice() {
+    var db = load();
+    if (db.notices.length) return;
+    db.notices.push({
+      id: nid("notice"),
+      title: "欢迎来到子墨参数",
+      content: "数据统一存在服务器，换设备登录同一账号即可恢复。\n等级越高，发布参数可保留的时间越长：Lv1–3 保留 1 天，Lv4 保留 7 天，Lv5 保留 14 天，Lv6 与官方保留 30 天。",
+      created_at: now()
+    });
+    save();
+  }
+
+
+  /* ---------- 云端同步：整库快照 + 版本号 ---------- */
+  var SYNC_V = "zimo_sync_v";
+  var API_KV = "zimo_api_base";
+  var API_KEY = "zimo-params-2026-k3y";
+  var pushing = false, pendingAgain = false, pushTimer = null;
+
+  function apiBase() { return getKV(API_KV) || "https://zimoapi.serveousercontent.com/"; }
+  function setApiBase(b) {
+    if (!b) return;
+    setKV(API_KV, String(b).replace(/\/+$/, "") + "/");
+  }
+  function syncVer() { return parseInt(getKV(SYNC_V) || "0", 10) || 0; }
+
+  /* ---------- 传输加密：RSA-OAEP(SHA-256) 包 AES-256-GCM ----------
+     每次请求随机 32 字节 AES 密钥 + 12 字节 IV：
+       X-Key = base64(RSA-OAEP(aes_key))   X-IV = base64(iv)
+       body  = base64(AES-GCM 密文+tag)
+     响应同样用该 AES 密钥加密，新 IV 在响应头 X-IV，X-Enc: 1 标记。
+     环境不支持 WebCrypto 时自动退回明文，老服务端也照常可用。 */
+  var PUB_KV = "zimo_pub_spki";
+  var SUBTLE = (global.crypto && global.crypto.subtle) ? global.crypto.subtle : null;
+  var pubKey = null, pubLoading = null;
+
+  function b64ToU8(b) {
+    b = String(b).replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var s = global.atob(b), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  }
+
+  function u8ToB64(u) {
+    var s = "";
+    for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    return global.btoa(s);
+  }
+
+  function pubPromise() {
+    if (pubKey) return Promise.resolve(pubKey);
+    if (pubLoading) return pubLoading;
+    var cached = getKV(PUB_KV);
+    var p = (cached ? Promise.resolve(cached) : new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open("GET", apiBase() + "api/pubkey?_=" + Date.now(), true);
+      x.timeout = 10000;
+      x.onload = function () {
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+        if (j && j.ok && j.pub) res(j.pub); else rej(new Error("nopub"));
+      };
+      x.onerror = x.ontimeout = function () { rej(new Error("nopub")); };
+      x.send();
+    })).then(function (spki) {
+      setKV(PUB_KV, spki);
+      return SUBTLE.importKey("spki", b64ToU8(spki), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+    });
+    pubLoading = p.then(function (k) { pubKey = k; return k; }, function (e) {
+      pubLoading = null;
+      throw e;
+    });
+    return pubLoading;
+  }
+
+  /* 设备登记头：把当前用户 + 设备信息带给服务端（服务端另记 IP） */
+  function devHead() {
+    try {
+      var uid = 0, name = "";
+      try { uid = parseInt(getKV("zimo_session") || "0", 10) || 0; } catch (e) {}
+      var db = load();
+      if (uid && db.users) {
+        for (var i = 0; i < db.users.length; i++) {
+          if (db.users[i] && db.users[i].id === uid) { name = db.users[i].name || ""; break; }
+        }
+      }
+      var ua = global.navigator ? (global.navigator.userAgent || "") : "";
+      var plat = /Android/i.test(ua) ? "Android" : (/iPhone|iPad/i.test(ua) ? "iOS" : (/Windows/i.test(ua) ? "Windows" : (/Mac OS/i.test(ua) ? "macOS" : "Web")));
+      var o = {
+        uid: uid, name: name, plat: plat, ver: (global.ZIMO_VER || global.APP_VER || ""), ua: ua,
+        sw: (global.screen ? global.screen.width : 0), sh: (global.screen ? global.screen.height : 0)
+      };
+      return global.btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    } catch (e) { return ""; }
+  }
+
+  /* method/url/obj: 明文对象；返回 {status, json} */
+  function encSend(method, url, obj, timeout) {
+    return pubPromise().then(function (pk) {
+      var raw = global.crypto.getRandomValues(new Uint8Array(32));
+      var iv = global.crypto.getRandomValues(new Uint8Array(12));
+      return SUBTLE.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]).then(function (ak) {
+        var plain = new TextEncoder().encode(JSON.stringify(obj || {}));
+        return SUBTLE.encrypt({ name: "AES-GCM", iv: iv }, ak, plain).then(function (ct) {
+          return SUBTLE.encrypt({ name: "RSA-OAEP" }, pk, raw).then(function (ek) {
+            return new Promise(function (res, rej) {
+              var x = new XMLHttpRequest();
+              x.open(method, url, true);
+              x.setRequestHeader("Content-Type", "application/octet-stream");
+              x.setRequestHeader("X-Zimo-Key", API_KEY);
+              x.setRequestHeader("X-Key", u8ToB64(new Uint8Array(ek)));
+              x.setRequestHeader("X-IV", u8ToB64(iv));
+              var dv = devHead();
+              if (dv) x.setRequestHeader("X-Dev", dv);
+              x.timeout = timeout || 12000;
+              x.onload = function () {
+                if (x.status === 0) { rej(new Error("net")); return; }
+                var riv = x.getResponseHeader("X-IV");
+                if (riv && x.getResponseHeader("X-Enc") === "1") {
+                  SUBTLE.decrypt({ name: "AES-GCM", iv: b64ToU8(riv) }, ak, b64ToU8(x.responseText))
+                    .then(function (pt) {
+                      var j = null;
+                      try { j = JSON.parse(new TextDecoder().decode(pt)); } catch (e) { j = null; }
+                      res({ status: x.status, json: j });
+                    }, function (e) { rej(e); });
+                  return;
+                }
+                var j2 = null;
+                try { j2 = JSON.parse(x.responseText); } catch (e2) { j2 = null; }
+                res({ status: x.status, json: j2 });
+              };
+              x.onerror = x.ontimeout = function () { rej(new Error("net")); };
+              x.send(u8ToB64(new Uint8Array(ct)));
+            });
+          });
+        });
+      });
+    });
+  }
+
+
+  /* 拉服务端最新快照；服务端更新则覆盖本地并回调 "reload" */
+  function applyPull(j, cb) {
+    if (!j || !j.ok) { if (cb) cb("fail"); return; }
+    if (j.version > syncVer() && j.payload) {
+      try { setKV(KEY, j.payload); } catch (e) {}
+      setKV(SYNC_V, String(j.version));
+      DB = null;
+      if (cb) cb("reload");
+      return;
+    }
+    setKV(SYNC_V, String(j.version));
+    if (cb) cb("same");
+  }
+
+  function pullPlain(base, cb) {
+    var x = new XMLHttpRequest();
+    x.open("GET", base + "api/state?_=" + Date.now(), true);
+    x.setRequestHeader("X-Zimo-Key", API_KEY);
+    var dv1 = devHead();
+    if (dv1) x.setRequestHeader("X-Dev", dv1);
+    x.timeout = 12000;
+    x.onload = function () {
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+      applyPull(j, cb);
+    };
+    x.onerror = x.ontimeout = function () { if (cb) cb("fail"); };
+    x.send();
+  }
+
+  function pull(cb) {
+    var base = apiBase();
+    if (!base) { if (cb) cb("noapi"); return; }
+    if (SUBTLE) {
+      encSend("POST", base + "api/pull?_=" + Date.now(), {}, 12000).then(function (r) {
+        applyPull(r.json, cb);
+      }, function () { pullPlain(base, cb); });
+      return;
+    }
+    pullPlain(base, cb);
+  }
+
+  /* 推本地快照；版本冲突（别的设备先改）时采信服务端并重载 */
+  function afterPush(status, j) {
+    pushing = false;
+    if (status === 200 && j && j.ok) {
+      setKV(SYNC_V, String(j.version));
+    } else if (status === 409 && j && j.payload) {
+      try { setKV(KEY, j.payload); } catch (e) {}
+      setKV(SYNC_V, String(j.version));
+      DB = null;
+      setTimeout(function () {
+        if (global.ZimoNative && global.ZimoNative.toast) {
+          try { global.ZimoNative.toast("数据已在其它设备更新，已同步最新"); } catch (e) {}
+        }
+        global.location.reload();
+      }, 400);
+      return;
+    }
+    if (pendingAgain) { pendingAgain = false; push(); }
+  }
+
+  function push() {
+    var base = apiBase();
+    if (!base) return;
+    if (pushing) { pendingAgain = true; return; }
+    pushing = true;
+    var obj = { base: syncVer(), payload: JSON.stringify(load()) };
+    if (SUBTLE) {
+      /* 加密通道：网络失败不重发明文，避免同一次修改写两次库 */
+      encSend("POST", base + "api/state", obj, 20000).then(function (r) {
+        afterPush(r.status, r.json);
+      }, function () { pushing = false; });
+      return;
+    }
+    var x = new XMLHttpRequest();
+    x.open("POST", base + "api/state", true);
+    x.setRequestHeader("Content-Type", "application/json");
+    x.setRequestHeader("X-Zimo-Key", API_KEY);
+    var dv2 = devHead();
+    if (dv2) x.setRequestHeader("X-Dev", dv2);
+    x.timeout = 20000;
+    x.onload = function () {
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+      afterPush(x.status, j);
+    };
+    x.onerror = x.ontimeout = function () { pushing = false; };
+    x.send(JSON.stringify(obj));
+  }
+
+  function schedulePush() {
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { pushTimer = null; push(); }, 800);
+  }
+
+  global.Store = {
+    db: load,
+    save: save,
+    nid: nid,
+    now: now,
+    getKV: getKV,
+    setKV: setKV,
+    delKV: delKV,
+    seedUsers: seedUsers,
+    sync: { pull: pull, push: push, apiBase: apiBase, setApiBase: setApiBase, version: syncVer },
+    ensureNotice: ensureNotice,
+    reset: function () { delKV(KEY); DB = null; load(); },
+    loadJSON: function (json) {
+      var data = JSON.parse(json);
+      if (!data || !data.users) throw new Error("不是有效的备份文件");
+      DB = data;
+      save();
+    }
+  };
+})(window);
