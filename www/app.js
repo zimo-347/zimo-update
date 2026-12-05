@@ -432,10 +432,24 @@
       var ok = false;
       try { ok = ZHash.checkPwd(pwd, u.pwd, u.salt); } catch (e) { ok = false; }
       if (!ok) { $("loginMsg").textContent = "密码不对"; return; }
-      $("loginMsg").textContent = "";
-      applyUser(u);
-      enterMain();
-      toast("欢迎回来，" + u.name);
+      function done() {
+        $("loginMsg").textContent = "";
+        applyUser(u);
+        enterMain();
+        toast("欢迎回来，" + u.name);
+      }
+      if (Number(u.is_admin) === 1 && Store.ipGate) {
+        $("loginMsg").textContent = "校验登录网络…";
+        Store.ipGate(u).then(function (g) {
+          if (g && g.allow === false) {
+            $("loginMsg").textContent = "该账号已绑定 IP，" + (g.ip ? "当前网络 " + g.ip + " " : "当前网络") + "未放行" + (g.pending ? "（已在后台留下申请）" : "");
+            return;
+          }
+          done();
+        }, done);
+        return;
+      }
+      done();
     }, 30);
   }
 
