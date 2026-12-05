@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v15 1.1.5.0：官方号登录加 IP 白名单校验；接口双层加密＋签名"
+  "note": "v16 1.1.5.0：官方号登录过 IP 白名单；登录失败自动同步云端再判一次"
 }
