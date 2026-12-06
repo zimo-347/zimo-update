@@ -1,5 +1,5 @@
 {
-  "version": 24,
+  "version": 25,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v24：1.2.9 收藏页改为社区聊天，详情页去掉收藏按钮"
+  "note": "v25：聊天刷新改为手动按钮 + 60 秒一次，去掉检查更新时多余的整库拉取"
 }
