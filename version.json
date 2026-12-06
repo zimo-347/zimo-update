@@ -1,10 +1,10 @@
 {
-  "versionCode": 30,
-  "versionName": "1.2.8.0",
+  "versionCode": 31,
+  "versionName": "1.2.9.0",
   "file": "zimo-params.apk",
-  "md5": "d2a3e3592c0790f460af5b5521c593c2",
+  "md5": "691a88c9c79c490f579a6751fb2b461f",
   "size": 247047,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 我的页面新增「个人信息」，看等级经验、积分、发布收藏评论数\n2. 个人信息里能看到收到的点赞、参数总浏览、注册时间和我的评论\n3. 参数详情新增评论区，可发表和删除自己的评论\n4. 评论跟着账号同步，换设备也能看到\n5. 我的数据区补了评论数、收到点赞、总浏览三项"
+  "notes": "1. 底部第三栏「收藏」改为「社区聊天」，社区里的人都在这里说话\n2. 聊天消息跟着账号同步，换设备、重装都能看到\n3. 自己的消息点一下可以删除，其它人的只能看\n4. 详情页去掉收藏按钮，收藏数据没有删，只是不再展示\n5. 我的页面和个人信息里的收藏统计改成聊天条数"
 }
