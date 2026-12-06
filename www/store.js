@@ -222,7 +222,15 @@
   function devHead() {
     try {
       var uid = 0, name = "";
-      try { uid = parseInt(getKV("zimo_session") || "0", 10) || 0; } catch (e) {}
+      try {
+        var raw = getKV("zimo_session") || "";
+        if (raw && raw.charAt(0) === "{") {
+          var so = JSON.parse(raw);
+          uid = parseInt((so && so.id) || 0, 10) || 0;
+        } else {
+          uid = parseInt(raw || "0", 10) || 0;
+        }
+      } catch (e) {}
       var db = load();
       if (uid && db.users) {
         for (var i = 0; i < db.users.length; i++) {
