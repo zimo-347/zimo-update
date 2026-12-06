@@ -1,10 +1,10 @@
 {
-  "versionCode": 31,
-  "versionName": "1.2.9.0",
+  "versionCode": 32,
+  "versionName": "1.3.0.0",
   "file": "zimo-params.apk",
-  "md5": "691a88c9c79c490f579a6751fb2b461f",
-  "size": 247047,
+  "md5": "3d3cd882bb45eb520f6f2b0a9f627b26",
+  "size": 251143,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 底部第三栏「收藏」改为「社区聊天」，社区里的人都在这里说话\n2. 聊天消息跟着账号同步，换设备、重装都能看到\n3. 自己的消息点一下可以删除，其它人的只能看\n4. 详情页去掉收藏按钮，收藏数据没有删，只是不再展示\n5. 我的页面和个人信息里的收藏统计改成聊天条数"
+  "notes": "1. 悬浮窗新增「视频」栏，桌面或游戏上方直接刷短视频\n2. 视频画面上下滑动换一个，点一下暂停/继续\n3. 视频源由服务器现抓，过期自动换新\n4. 聊天刷新仍是 60 秒，右上角 ⟳ 可手动拉\n5. 收藏栏还是社区聊天，这次没动"
 }
