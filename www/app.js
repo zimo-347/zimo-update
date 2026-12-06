@@ -1214,7 +1214,7 @@
     if (!base) return;
     shortsBusy = true;
     var x = new XMLHttpRequest();
-    x.open("GET", base.replace(/\/+$/, "") + "/api/shorts?n=24", true);
+    x.open("GET", base.replace(/\/+$/, "") + "/api/shorts?n=24&play=1&_=" + Date.now(), true);
     x.timeout = 20000;
     x.onload = function () {
       shortsBusy = false;
@@ -1305,8 +1305,9 @@
       : { n: "子墨参数", lv: 0, admin: 0, cnt: ps.length };
     var apiBaseNow = String(Store.sync.apiBase() || "");
     if (apiBaseNow && !/\/$/.test(apiBaseNow)) apiBaseNow += "/";
-    var vids = SHORTS.slice(0, 24).map(function (v) {
-      return { id: v.id || "", cid: v.cid || 0, t: v.t || "", a: v.a || "", c: v.c || "", d: v.d || 0 };
+    var okShorts = SHORTS.filter(function (v) { return v && (v.u || "").length > 12; });
+    var vids = (okShorts.length ? okShorts : SHORTS).slice(0, 24).map(function (v) {
+      return { id: v.id || "", cid: v.cid || 0, t: v.t || "", a: v.a || "", c: v.c || "", d: v.d || 0, u: v.u || "" };
     });
     return JSON.stringify({ me: meHead, tabs: tabs, videos: vids, api: apiBaseNow });
   }
