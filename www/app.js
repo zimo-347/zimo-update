@@ -208,7 +208,10 @@
     /* 云端为主库：先拉一份最新快照，服务端更新就覆盖本地后重载 */
     try {
       Store.sync.pull(function (st) {
-        if (st === "reload") setTimeout(function () { location.reload(); }, 120);
+        if (st === "reload") { setTimeout(function () { location.reload(); }, 120); return; }
+        if (st === "fail") {
+          try { toast("云端数据没拉到，重开一次 App 或点聊天 ⟳ 重试"); } catch (e) {}
+        }
       });
     } catch (e) {}
     var sess = readSession();
