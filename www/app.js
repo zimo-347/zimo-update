@@ -257,8 +257,13 @@
     var base = bases[src] || bases[0];
     if (info.api) {
       try {
-        Store.sync.setApiBase(info.api);
-        Store.sync.pull(function (st) { if (st === "reload") setTimeout(function () { location.reload(); }, 150); });
+        /* 只在服务端下发的地址真的变了才拉一次，避免每次检查更新都多刷一遍整库 */
+        var curBase = String(Store.sync.apiBase() || "").replace(/\/+$/, "");
+        var newBase = String(info.api || "").replace(/\/+$/, "");
+        if (newBase && newBase !== curBase) {
+          Store.sync.setApiBase(info.api);
+          Store.sync.pull(function (st) { if (st === "reload") setTimeout(function () { location.reload(); }, 150); });
+        }
       } catch (e) {}
     }
     cloud.name = info.versionName || "";
@@ -744,16 +749,21 @@
     renderChat();
   }
   var chatTimer = null;
+  var chatBusy = false;
   function chatPullOnce() {
+    if (chatBusy) return;
+    chatBusy = true;
     try {
       Store.sync.pull(function (st) {
+        chatBusy = false;
         if (st === "reload") { D = Store.db(); refreshS(); renderChat(); }
       });
-    } catch (e) {}
+    } catch (e) { chatBusy = false; }
   }
   function renderChatNow() { renderChat(); chatPullOnce(); }
   function chatPollStart() {
     if (chatTimer) return;
+    /* 只在聊天页前台时每 60 秒补一次；切走或退到后台完全不拉 */
     chatTimer = setInterval(function () {
       try {
         if (document.hidden) return;
@@ -761,7 +771,7 @@
         if (!pg || pg.getAttribute("data-page") !== "chat") return;
         chatPullOnce();
       } catch (e) {}
-    }, 12000);
+    }, 60000);
   }
 
   /* ---------- 排行 ---------- */
@@ -1242,6 +1252,7 @@
   };
   $("btnNewPost").onclick = sheetNewPost;
   $("chatSend").onclick = sendChat;
+  $("btnChatRefresh").onclick = function () { chatPullOnce(); toast("已拉取最新"); };
   $("chatInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); sendChat(); }
   });
