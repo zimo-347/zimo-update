@@ -167,8 +167,33 @@
     applyUser(u);
     return true;
   }
+  /* 会话不只认 id：把昵称和密码哈希一起绑上，
+     云端快照被别的设备覆盖、id 撞号时不会悄悄变成别人的号 */
+  function sessionSig(u) {
+    return String((u && u.pwd) || "") + "|" + String((u && u.salt) || "");
+  }
   function saveSession() {
-    Store.setKV("zimo_session", String(S.uid));
+    var u = userById(S.uid);
+    if (!u) { clearSession(); return; }
+    Store.setKV("zimo_session", JSON.stringify({ id: S.uid, n: String(u.name || ""), s: sessionSig(u) }));
+  }
+  function readSession() {
+    var raw = Store.getKV("zimo_session") || "";
+    if (!raw || raw.charAt(0) !== "{") return null;   /* 老格式只存了 uid，认不准是谁，重新登录 */
+    try {
+      var o = JSON.parse(raw);
+      return (o && o.id) ? o : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function sessionValid(o) {
+    if (!o) return false;
+    var u = userById(o.id);
+    if (!u) return false;
+    if (String(u.name || "") !== String(o.n || "")) return false;
+    if (sessionSig(u) && String(o.s || "") !== sessionSig(u)) return false;
+    return true;
   }
   function clearSession() {
     Store.delKV("zimo_session");
@@ -185,11 +210,12 @@
         if (st === "reload") setTimeout(function () { location.reload(); }, 120);
       });
     } catch (e) {}
-    var saved = parseInt(Store.getKV("zimo_session") || "0", 10);
-    if (saved && userById(saved)) {
-      applyUser(userById(saved));
+    var sess = readSession();
+    if (sessionValid(sess)) {
+      applyUser(userById(sess.id));
       enterMain();
     } else {
+      clearSession();
       $("login").classList.add("on");
     }
   }
@@ -482,8 +508,12 @@
     for (var i = 0; i < D.users.length; i++) if (D.users[i].name === name) { msg.textContent = "这个账号已存在"; return; }
     msg.textContent = "正在创建…";
     setTimeout(function () {
+      var maxId = 0;
+      D.users.forEach(function (x) { var v = Number(x && x.id) || 0; if (v > maxId) maxId = v; });
+      var newId = maxId + 1;
+      if ((D.seq.user || 0) < newId) D.seq.user = newId;   /* 用现有最大 id+1，别跟别的设备撞号 */
       var u = {
-        id: Store.nid("user"), name: name, pwd: ZHash.makePwd(pwd), salt: "", exp: 0, points: 0,
+        id: newId, name: name, pwd: ZHash.makePwd(pwd), salt: "", exp: 0, points: 0,
         is_admin: D.users.length === 0 ? 1 : 0, title: "", bio: "", created_at: now()
       };
       D.users.push(u);
