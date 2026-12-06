@@ -1,5 +1,5 @@
 {
-  "version": 29,
+  "version": 30,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v29：会话绑定账号名与密码哈希，防止更新后串到别人的号；注册改用最大 id+1 防撞号"
+  "note": "v30：登录态失效后自动填好上次的账号名，只需重输密码"
 }
