@@ -175,6 +175,7 @@
   function saveSession() {
     var u = userById(S.uid);
     if (!u) { clearSession(); return; }
+    try { Store.setKV("zimo_last_name", String(u.name || "")); } catch (e) {}
     Store.setKV("zimo_session", JSON.stringify({ id: S.uid, n: String(u.name || ""), s: sessionSig(u) }));
   }
   function readSession() {
@@ -215,7 +216,13 @@
       applyUser(userById(sess.id));
       enterMain();
     } else {
+      var hadSession = !!Store.getKV("zimo_session");
+      var lastName = Store.getKV("zimo_last_name") || "";
       clearSession();
+      if (lastName && $("loginName")) $("loginName").value = lastName;
+      if (hadSession && $("loginMsg")) {
+        $("loginMsg").textContent = "登录态已失效，重新输一次密码就行（账号已填好）";
+      }
       $("login").classList.add("on");
     }
   }
@@ -481,6 +488,7 @@
       function done() {
         $("loginMsg").textContent = "";
         applyUser(u);
+        try { Store.setKV("zimo_last_name", String(u.name || "")); } catch (e) {}
         enterMain();
         toast("欢迎回来，" + u.name);
       }
