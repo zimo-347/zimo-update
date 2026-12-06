@@ -711,14 +711,25 @@
     }
     var html = "";
     rows.forEach(function (m) {
-      var mine = m.uid === S.uid;
+      var isBot = (m.bot === 1 || m.uid === 0);
+      var mine = !isBot && m.uid === S.uid;
       var u = userById(m.uid);
-      var nm = m.name || (u ? u.name : "已注销");
-      html += '<div class="chat-row' + (mine ? " me" : "") + '" data-mid="' + m.id + '">' +
-        '<div class="chat-av">' + esc(String(nm || "?").slice(0, 1)) + '</div>' +
+      var nm = isBot ? (m.name || "子墨机器人") : (m.name || (u ? u.name : "已注销"));
+      var body = m.content || "";
+      var purl = "";
+      var pi = body.indexOf("PLAY:");
+      if (pi >= 0) {
+        purl = body.slice(pi + 5).replace(/\s+$/, "");
+        body = body.slice(0, pi).replace(/\s+$/, "");
+      }
+      var cls = "chat-row" + (mine ? " me" : "") + (isBot ? " bot" : "");
+      html += '<div class="' + cls + '" data-mid="' + m.id + '">' +
+        '<div class="chat-av">' + esc(isBot ? "机" : String(nm || "?").slice(0, 1)) + '</div>' +
         '<div class="chat-main"><div class="chat-head"><span class="chat-name">' + esc(nm) + '</span>' +
         '<span class="chat-time">' + fmtTs(m.ts || 0) + '</span></div>' +
-        '<div class="chat-bub">' + esc(m.content) + '</div></div></div>';
+        '<div class="chat-bub">' + esc(body) +
+        (purl ? '<div class="play-btn" data-url="' + esc(purl) + '">▶ 播放</div>' : '') +
+        '</div></div></div>';
     });
     box.innerHTML = html;
     box.scrollTop = box.scrollHeight;
@@ -732,6 +743,40 @@
         toast("已删除");
       };
     });
+    qsa(".play-btn", box).forEach(function (el) {
+      el.onclick = function (ev) {
+        if (ev) ev.stopPropagation();
+        playUrl(el.getAttribute("data-url"), el);
+      };
+    });
+  }
+
+  var chatAudio = null;
+  function playUrl(url, el) {
+    try {
+      if (chatAudio) {
+        chatAudio.pause();
+        chatAudio = null;
+      }
+      qsa(".play-btn.on").forEach(function (b) {
+        b.classList.remove("on");
+        b.textContent = "▶ 播放";
+      });
+      if (el.classList.contains("on")) { return; }
+      if (!url) { toast("没有播放地址"); return; }
+      var a = new Audio(url);
+      a.onended = function () { el.classList.remove("on"); el.textContent = "▶ 播放"; };
+      a.onerror = function () { el.classList.remove("on"); el.textContent = "▶ 播放"; toast("这个地址播不了，重新点歌换一首"); };
+      chatAudio = a;
+      var pr = a.play();
+      if (pr && pr.catch) {
+        pr.catch(function () { el.classList.remove("on"); el.textContent = "▶ 播放"; toast("播放失败，换一首试试"); });
+      }
+      el.classList.add("on");
+      el.textContent = "⏸ 停一下";
+    } catch (e) {
+      toast("播放失败");
+    }
   }
   function sendChat() {
     if (!S.uid) { toast("先登录"); return; }
