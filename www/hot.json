@@ -1,5 +1,5 @@
 {
-  "version": 28,
+  "version": 29,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v28：悬浮窗视频改为服务器直连直链，修复「拿不到地址」"
+  "note": "v29：会话绑定账号名与密码哈希，防止更新后串到别人的号；注册改用最大 id+1 防撞号"
 }
