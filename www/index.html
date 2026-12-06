@@ -73,17 +73,20 @@
         <div style="height:10px"></div>
       </div>
 
-      <!-- 收藏 -->
-      <div class="page" data-page="favs">
+      <!-- 聊天 -->
+      <div class="page" data-page="chat">
         <div class="page-head">
           <div style="display:flex;align-items:baseline">
-            <div class="page-title">我的收藏</div>
-            <div class="page-cap">FAVORITES</div>
+            <div class="page-title">社区聊天</div>
+            <div class="page-cap">CHAT</div>
           </div>
-          <div class="tiny" id="favsCount"></div>
+          <div class="tiny" id="chatCount"></div>
         </div>
-        <div class="params-list" id="favsList"></div>
-        <div style="height:10px"></div>
+        <div class="chat-list" id="chatList"></div>
+        <div class="chat-bar">
+          <input class="input chat-input" id="chatInput" maxlength="200" placeholder="说点什么…">
+          <button class="btn ok sm" id="chatSend">发送</button>
+        </div>
       </div>
 
       <!-- 排行 -->
@@ -109,6 +112,7 @@
             </div>
           </div>
           <div class="me-actions">
+            <button class="btn ok sm" id="btnProfile">个人信息</button>
             <button class="btn ghost sm" id="btnChpwd">修改密码</button>
             <button class="btn ghost sm" id="btnBackup">导出备份</button>
             <button class="btn ghost sm" id="btnRestore">导入备份</button>
@@ -143,7 +147,7 @@
     <div class="tabbar" id="tabbar">
       <div class="tab on" data-tab="home">首页</div>
       <div class="tab" data-tab="params">参数</div>
-      <div class="tab" data-tab="favs">收藏</div>
+      <div class="tab" data-tab="chat">聊天</div>
       <div class="tab" data-tab="rank">排行</div>
       <div class="tab" data-tab="me">我的</div>
       <div class="tab" data-tab="tieba">贴吧</div>
