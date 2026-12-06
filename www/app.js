@@ -1205,6 +1205,37 @@
     return '<option value="' + c + '">' + c + '</option>';
   }).join("");
   $("catSelect").addEventListener("change", renderParams);
+  /* 短视频：悬浮窗「视频」栏的内容，服务端抓好的 B 站短片 */
+  var SHORTS = [], shortsAt = 0, shortsBusy = false;
+  function fetchShorts(force) {
+    if (shortsBusy) return;
+    if (!force && SHORTS.length && Date.now() - shortsAt < 300000) return;
+    var base = String(Store.sync.apiBase() || "");
+    if (!base) return;
+    shortsBusy = true;
+    var x = new XMLHttpRequest();
+    x.open("GET", base.replace(/\/+$/, "") + "/api/shorts?n=24", true);
+    x.timeout = 20000;
+    x.onload = function () {
+      shortsBusy = false;
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+      if (!j || !j.ok || !(j.items || []).length) return;
+      var old = SHORTS.map(function (v) { return v.id; }).join(",");
+      var neu = j.items.map(function (v) { return v.id; }).join(",");
+      SHORTS = j.items;
+      shortsAt = Date.now();
+      if (old !== neu) pushFloat();
+    };
+    x.onerror = x.ontimeout = function () { shortsBusy = false; };
+    x.send();
+  }
+  function pushFloat() {
+    try {
+      if (window.ZimoNative && ZimoNative.setFloatData) ZimoNative.setFloatData(floatPayload());
+    } catch (e) {}
+  }
+
   /* 悬浮窗：把最新参数推到原生窗口，回到桌面/游戏上方也能看 */
   /* 悬浮栏数据：一次性把各栏目内容打包给原生，栏里直接切换，不离开当前界面 */
   function floatPayload() {
@@ -1272,10 +1303,17 @@
     var meHead = me
       ? { n: me.name || "", lv: levelOf(me.exp || 0), admin: Number(me.is_admin) === 1 ? 1 : 0, cnt: ps.length }
       : { n: "子墨参数", lv: 0, admin: 0, cnt: ps.length };
-    return JSON.stringify({ me: meHead, tabs: tabs });
+    var apiBaseNow = String(Store.sync.apiBase() || "");
+    if (apiBaseNow && !/\/$/.test(apiBaseNow)) apiBaseNow += "/";
+    var vids = SHORTS.slice(0, 24).map(function (v) {
+      return { id: v.id || "", cid: v.cid || 0, t: v.t || "", a: v.a || "", c: v.c || "", d: v.d || 0 };
+    });
+    return JSON.stringify({ me: meHead, tabs: tabs, videos: vids, api: apiBaseNow });
   }
 
-  try { if (window.ZimoNative && ZimoNative.setFloatData) ZimoNative.setFloatData(floatPayload()); } catch (e) {}
+  try { fetchShorts(false); } catch (e) {}
+  setInterval(function () { try { fetchShorts(false); } catch (e) {} }, 600000);
+  pushFloat();
 
   $("btnFloat").onclick = function () {
     if (!(window.ZimoNative && ZimoNative.floatOn)) { toast("网页版不支持悬浮窗，请用 App"); return; }
