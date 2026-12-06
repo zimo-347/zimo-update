@@ -57,8 +57,8 @@
   function blank() {
     return {
       v: 1,
-      seq: { user: 0, param: 0, notice: 0, post: 0, reply: 0 },
-      users: [], params: [], favs: [], likes: [], notices: [], posts: [], replies: [], signs: [],
+      seq: { user: 0, param: 0, notice: 0, post: 0, reply: 0, comment: 0, msg: 0 },
+      users: [], params: [], favs: [], likes: [], notices: [], posts: [], replies: [], signs: [], comments: [], msgs: [],
       session: null
     };
   }
@@ -454,9 +454,36 @@
     if (status === 200 && j && j.ok) {
       setKV(SYNC_V, String(j.version));
     } else if (status === 409 && j && j.payload) {
+      /* 整库冲突：聊天消息不能丢，先把服务端没有的本地消息捡回来再推一次 */
+      var keepMsgs = [];
+      try {
+        var ldb = load();
+        var seen = {};
+        try {
+          (JSON.parse(j.payload).msgs || []).forEach(function (m) {
+            seen[(m.uid || 0) + "|" + (m.ts || 0) + "|" + (m.content || "")] = 1;
+          });
+        } catch (e0) {}
+        (ldb.msgs || []).forEach(function (m) {
+          if (!seen[(m.uid || 0) + "|" + (m.ts || 0) + "|" + (m.content || "")]) keepMsgs.push(m);
+        });
+      } catch (e1) {}
       try { setKV(KEY, j.payload); } catch (e) {}
       setKV(SYNC_V, String(j.version));
       DB = null;
+      if (keepMsgs.length) {
+        var db2 = load();
+        db2.msgs = (db2.msgs || []).concat(keepMsgs).slice(-500);
+        try { setKV(KEY, JSON.stringify(db2)); } catch (e3) {}
+        DB = null;
+        setTimeout(function () {
+          if (global.ZimoNative && global.ZimoNative.toast) {
+            try { global.ZimoNative.toast("已合并其它设备的新数据"); } catch (e) {}
+          }
+          push();
+        }, 4000);
+        return;
+      }
       setTimeout(function () {
         if (global.ZimoNative && global.ZimoNative.toast) {
           try { global.ZimoNative.toast("数据已在其它设备更新，已同步最新"); } catch (e) {}
