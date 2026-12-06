@@ -514,3 +514,11 @@ body.sheet-on .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 14px);
 .chat-row.me .chat-bub { background: rgba(96,165,250,.2); border-color: rgba(96,165,250,.3); }
 .chat-bar { display: flex; flex: 0 0 auto; gap: 8px; align-items: center; padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .chat-input { flex: 1; min-width: 0; }
+
+/* ---------- 机器人消息 / 播放按钮 ---------- */
+.chat-row.bot .chat-av { background: rgba(255,196,84,.18); border-color: rgba(255,196,84,.35); color: #ffd48a; }
+.chat-row.bot .chat-bub { background: rgba(255,196,84,.10); border-color: rgba(255,196,84,.26); }
+.chat-row.bot .chat-name { color: #ffd48a; }
+.play-btn { margin-top: 8px; display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12.5px;
+  font-weight: 700; color: #0b1020; background: linear-gradient(135deg, #ffd48a, #ffb43f); cursor: pointer; }
+.play-btn.on { background: linear-gradient(135deg, #9bd7ff, #5aa9ff); }
