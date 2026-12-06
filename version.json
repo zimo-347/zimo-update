@@ -1,10 +1,10 @@
 {
-  "versionCode": 33,
-  "versionName": "1.3.1.0",
+  "versionCode": 34,
+  "versionName": "1.3.2.0",
   "file": "zimo-params.apk",
-  "md5": "7a85c48de8fc5f777561f945d466c9de",
-  "size": 251143,
+  "md5": "08461ffa9cdd8ec02b8695be4a3ec885",
+  "size": 255239,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 修好悬浮窗视频「拿不到地址」：直链由服务器随列表一起下发\n2. 只把能播的短片放进列表，播不了的不占位\n3. 视频仍可上下滑换一个、点画面暂停\n4. 聊天、参数、贴吧这些没动"
+  "notes": "1. 修好更新后串到别人账号：登录态绑定账号名+密码哈希，对不上就要求重新登录\n2. 新注册用现有最大 id+1，不再和别的设备撞号\n3. 悬浮窗视频放不了的自动跳过，底部加了「↻ 换一批」重新拉列表\n4. 进视频页没数据会自动拉一次"
 }
