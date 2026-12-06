@@ -1,5 +1,5 @@
 {
-  "version": 30,
+  "version": 31,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v30：登录态失效后自动填好上次的账号名，只需重输密码"
+  "note": "v31：拉取失败自动退回明文 GET（加密体积大易被隧道截断），失败会明确提示"
 }
