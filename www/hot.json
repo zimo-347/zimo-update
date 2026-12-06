@@ -1,5 +1,5 @@
 {
-  "version": 26,
+  "version": 27,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v26：聊天页接入机器人，机器人消息金色气泡，点歌直链带▶播放按钮"
+  "note": "v27：悬浮窗新增「视频」栏，上下滑刷短视频（App 1.3.0 原生支持）"
 }
