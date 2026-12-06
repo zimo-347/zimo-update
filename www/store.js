@@ -416,11 +416,18 @@
     if (cb) cb("same");
   }
 
-  /* 拉取失败时自动切直连再试一次（隧道传大快照会被截断） */
+  /* 拉取失败：先换地址，再退回明文 GET。
+     加密后的 base64 比原文大 33%，快照涨到 350KB+ 时隧道容易截断，
+     明文 + gzip 反而更稳，所以作为最后一层兜底。 */
   function pullRetry(base, cb, firstTry) {
-    if (firstTry && (base || "").replace(/\/+$/, "") !== API_ALT.replace(/\/+$/, "")) {
-      try { setApiBase(API_ALT); } catch (e) {}
-      pull(function (st) { if (st === "fail" && cb) cb("fail"); else if (cb) cb(st); });
+    if (firstTry) {
+      var clean = String(base || "").replace(/\/+$/, "");
+      if (clean !== API_ALT.replace(/\/+$/, "")) {
+        try { setApiBase(API_ALT); } catch (e) {}
+        pull(function (st) { if (st === "fail" && cb) cb("fail"); else if (cb) cb(st); });
+        return;
+      }
+      pullPlain(apiBase(), cb);
       return;
     }
     if (cb) cb("fail");
@@ -432,14 +439,14 @@
     x.setRequestHeader("X-Zimo-Key", API_KEY);
     var dv1 = devHead();
     if (dv1) x.setRequestHeader("X-Dev", dv1);
-    x.timeout = 12000;
+    x.timeout = 30000;
     x.onload = function () {
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
-      if (!j || !j.ok) { pullRetry(base, cb, true); return; }
+      if (!j || !j.ok) { if (cb) cb("fail"); return; }
       applyPull(j, cb);
     };
-    x.onerror = x.ontimeout = function () { pullRetry(base, cb, true); };
+    x.onerror = x.ontimeout = function () { if (cb) cb("fail"); };
     x.send();
   }
 
@@ -447,7 +454,7 @@
     var base = apiBase();
     if (!base) { if (cb) cb("noapi"); return; }
     if (SUBTLE) {
-      encSend("POST", base + "api/pull?_=" + Date.now(), {}, 12000).then(function (r) {
+      encSend("POST", base + "api/pull?_=" + Date.now(), {}, 30000).then(function (r) {
         if (!r || !r.json || !r.json.ok) { pullRetry(base, cb, true); return; }
         applyPull(r.json, cb);
       }, function () { pullPlain(base, cb); });
