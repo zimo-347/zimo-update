@@ -8,8 +8,8 @@
   var CATS = ["en", "czr", "pink", "夜猫子", "ap", "doom", "小熊猫", "run", "fi电", "ace", "ct", "ptr"];
 
   /* 云端更新：只读版本清单，业务数据一律不上传 */
-  var APP_CODE = 22;
-  var APP_VER = "1.2.0.0";
+  var APP_CODE = 31;
+  var APP_VER = "1.2.9.0";
   /* 给数据层（store.js）上报设备信息时用 */
   try { window.ZIMO_VER = APP_VER; window.ZIMO_CODE = APP_CODE; } catch (e) {}
   /* 多个备用源：原生并发拉取，取 versionCode 最高的那份，避免单节点缓存过期 */
@@ -199,6 +199,7 @@
     $("main").classList.add("on");
     saveSession();
     go("home");
+    chatPollStart();
     setTimeout(function () { doCheck(false); }, 1200);
   }
 
@@ -588,10 +589,51 @@
       '<div class="sheet-actions">' +
       '<button class="btn ghost" id="btnCopy">复制内容</button>' +
       '<button class="btn ' + (liked(p.id) ? "gold" : "ghost") + '" id="btnLike">' + (liked(p.id) ? "已赞 " : "点赞 ") + likeCount(p.id) + '</button>' +
-      '<button class="btn ' + (faved(p.id) ? "ok" : "ghost") + '" id="btnFav">' + (faved(p.id) ? "已收藏" : "收藏") + '</button>' +
       '</div>' +
+      '<div class="section-title" style="margin-top:16px">评论 <span class="tiny" id="cmtN"></span></div>' +
+      '<div id="cmtList"></div>' +
+      '<div class="cmt-bar"><input class="input cmt-input" id="cmtInput" maxlength="200" placeholder="说点什么…">' +
+      '<button class="btn ok sm" id="cmtSend">发送</button></div>' +
       (mine ? '<div class="sheet-actions"><button class="btn muted" id="btnDelParam">删除这个参数</button></div>' : '');
     openSheet(html);
+
+    function cmtHtml() {
+      var rows = D.comments.filter(function (c) { return c.param_id === p.id; })
+        .sort(function (a, b) { return a.id - b.id; });
+      $("cmtN").textContent = rows.length ? rows.length + " 条" : "";
+      if (!rows.length) { $("cmtList").innerHTML = '<div class="empty">还没有评论，来第一个</div>'; return; }
+      var h = "";
+      rows.forEach(function (c) {
+        var u = userById(c.user_id);
+        var own = c.user_id === S.uid;
+        h += '<div class="cmt" data-cid="' + c.id + '">' +
+          '<div class="cmt-head"><span class="cmt-name">' + esc(u ? u.name : "已注销") + '</span>' +
+          '<span class="cmt-time">' + fmtTs(c.ts || 0) + '</span>' +
+          (own ? '<span class="cmt-del" data-del="' + c.id + '">删除</span>' : '') +
+          '</div><div class="cmt-body">' + esc(c.content) + '</div></div>';
+      });
+      $("cmtList").innerHTML = h;
+      qsa(".cmt-del", $("cmtList")).forEach(function (el) {
+        el.onclick = function () {
+          var cid = Number(el.getAttribute("data-del"));
+          D.comments = D.comments.filter(function (c) { return c.id !== cid; });
+          Store.save();
+          cmtHtml();
+          toast("已删除");
+        };
+      });
+    }
+    cmtHtml();
+    $("cmtSend").onclick = function () {
+      var t = ($("cmtInput").value || "").trim();
+      if (!t) { toast("先写点内容"); return; }
+      if (t.length > 200) { toast("评论最多 200 字"); return; }
+      D.comments.push({ id: Store.nid("comment"), param_id: p.id, user_id: S.uid, content: t, ts: now() });
+      Store.save();
+      $("cmtInput").value = "";
+      cmtHtml();
+      toast("评论已发送");
+    };
 
     $("btnCopy").onclick = function () { copyText(p.content); };
     $("btnLike").onclick = function () {
@@ -606,19 +648,6 @@
       $("btnLike").textContent = (on ? "已赞 " : "点赞 ") + likeCount(p.id);
       renderParams();
       toast(on ? "已点赞" : "已取消点赞");
-    };
-    $("btnFav").onclick = function () {
-      if (faved(p.id)) {
-        D.favs = D.favs.filter(function (f) { return !(f.param_id === p.id && f.user_id === S.uid); });
-      } else {
-        D.favs.push({ param_id: p.id, user_id: S.uid });
-      }
-      Store.save();
-      var on = faved(p.id);
-      $("btnFav").className = "btn " + (on ? "ok" : "ghost");
-      $("btnFav").textContent = on ? "已收藏" : "收藏";
-      renderFavs();
-      toast(on ? "已收藏" : "已取消收藏");
     };
     var del = $("btnDelParam");
     if (del) del.onclick = function () {
@@ -655,24 +684,84 @@
     };
   }
 
-  /* ---------- 收藏 ---------- */
-  function renderFavs() {
-    sweep();
-    var ids = {};
-    D.favs.forEach(function (f) { if (f.user_id === S.uid) ids[f.param_id] = 1; });
-    var rows = D.params.filter(function (p) { return ids[p.id] && p.status === "ok"; })
-      .sort(function (a, b) { return b.id - a.id; });
-    $("favsCount").textContent = "共 " + rows.length + " 条";
-    if (!rows.length) { $("favsList").innerHTML = '<div class="empty">还没有收藏</div>'; return; }
-    var html = "";
-    rows.forEach(function (p) {
-      var au = userById(p.author_id);
-      html += '<div class="pcard" data-pid="' + p.id + '">' +
-        '<div class="pcard-main"><div class="pcard-title">' + esc(p.title) + '</div>' +
-        '<div class="pcard-sub">' + esc(p.cat) + ' · ' + esc(au ? au.name : "已注销") + ' · 收藏于 ' + fmtTs(p.created_at) + '</div></div>' +
-        '<div class="ver-pill">' + leftDays(p) + '</div></div>';
+  /* ---------- 社区聊天 ---------- */
+  function msgRows() {
+    return (D.msgs || []).slice().sort(function (a, b) {
+      return (a.ts || 0) - (b.ts || 0) || (a.id - b.id);
     });
-    $("favsList").innerHTML = html;
+  }
+  function myMsgCount() {
+    return (D.msgs || []).filter(function (m) { return m.uid === S.uid; }).length;
+  }
+  function renderChat() {
+    if (!D) D = Store.db();
+    var box = $("chatList");
+    if (!box) return;
+    var rows = msgRows().slice(-200);
+    var cnt = $("chatCount");
+    if (cnt) cnt.textContent = rows.length ? "共 " + rows.length + " 条" : "";
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">还没有人说话，先来一句</div>';
+      return;
+    }
+    var html = "";
+    rows.forEach(function (m) {
+      var mine = m.uid === S.uid;
+      var u = userById(m.uid);
+      var nm = m.name || (u ? u.name : "已注销");
+      html += '<div class="chat-row' + (mine ? " me" : "") + '" data-mid="' + m.id + '">' +
+        '<div class="chat-av">' + esc(String(nm || "?").slice(0, 1)) + '</div>' +
+        '<div class="chat-main"><div class="chat-head"><span class="chat-name">' + esc(nm) + '</span>' +
+        '<span class="chat-time">' + fmtTs(m.ts || 0) + '</span></div>' +
+        '<div class="chat-bub">' + esc(m.content) + '</div></div></div>';
+    });
+    box.innerHTML = html;
+    box.scrollTop = box.scrollHeight;
+    qsa(".chat-row.me", box).forEach(function (el) {
+      el.onclick = function () {
+        var mid = Number(el.getAttribute("data-mid"));
+        if (!confirm("删除这条消息？")) return;
+        D.msgs = (D.msgs || []).filter(function (m) { return m.id !== mid; });
+        Store.save();
+        renderChat();
+        toast("已删除");
+      };
+    });
+  }
+  function sendChat() {
+    if (!S.uid) { toast("先登录"); return; }
+    var inp = $("chatInput");
+    if (!inp) return;
+    var v = String(inp.value || "").replace(/^\s+|\s+$/g, "");
+    if (!v) { toast("说点什么"); return; }
+    if (v.length > 200) { toast("一条最多 200 字"); return; }
+    D.msgs = (D.msgs || []).concat([{
+      id: Store.nid("msg"), uid: S.uid, name: S.name, content: v, ts: now()
+    }]);
+    if (D.msgs.length > 500) D.msgs = D.msgs.slice(-500);
+    Store.save();
+    inp.value = "";
+    renderChat();
+  }
+  var chatTimer = null;
+  function chatPullOnce() {
+    try {
+      Store.sync.pull(function (st) {
+        if (st === "reload") { D = Store.db(); refreshS(); renderChat(); }
+      });
+    } catch (e) {}
+  }
+  function renderChatNow() { renderChat(); chatPullOnce(); }
+  function chatPollStart() {
+    if (chatTimer) return;
+    chatTimer = setInterval(function () {
+      try {
+        if (document.hidden) return;
+        var pg = document.querySelector(".page.on");
+        if (!pg || pg.getAttribute("data-page") !== "chat") return;
+        chatPullOnce();
+      } catch (e) {}
+    }, 12000);
   }
 
   /* ---------- 排行 ---------- */
@@ -708,15 +797,27 @@
       "　积分 " + (u.points || 0) + "　保留 " + maxDays(lv, Number(u.is_admin) === 1) + " 天";
 
     var mine = D.params.filter(function (p) { return p.author_id === S.uid; });
-    var favN = D.favs.filter(function (f) { return f.user_id === S.uid; }).length;
+    var chatN = myMsgCount();
+    var cmtN = D.comments.filter(function (c) { return c.user_id === S.uid; }).length;
+    var likeN = D.likes.filter(function (l) {
+      var p0 = paramById(l.param_id);
+      return p0 && p0.author_id === S.uid;
+    }).length;
+    var viewsN = 0;
+    mine.forEach(function (p) { viewsN += (p.views || 0); });
     $("meStats").innerHTML =
       '<div class="kv"><span>发布的参数</span><span>' + mine.length + ' 条</span></div>' +
-      '<div class="kv"><span>收藏</span><span>' + favN + ' 条</span></div>' +
+      '<div class="kv"><span>聊天消息</span><span>' + chatN + ' 条</span></div>' +
+      '<div class="kv"><span>我发起的评论</span><span>' + cmtN + ' 条</span></div>' +
+      '<div class="kv"><span>收到点赞</span><span>' + likeN + ' 个</span></div>' +
+      '<div class="kv"><span>参数总浏览</span><span>' + viewsN + ' 次</span></div>' +
       '<div class="kv"><span>累计签到</span><span>' + signDays() + ' 天</span></div>' +
       '<div class="kv"><span>注册时间</span><span>' + fmtTs(u.created_at || now()) + '</span></div>' +
       '<div class="kv"><span>数据位置</span><span>' + (Store.sync.apiBase() ? "云端（已同步）" : "本机（离线）") + '</span></div>';
 
     var rows = mine.sort(function (a, b) { return b.id - a.id; });
+    var bprof = $("btnProfile");
+    if (bprof) bprof.onclick = sheetProfile;
     renderVer();
     if (!rows.length) { $("myParams").innerHTML = '<div class="empty">还没发布过参数</div>'; return; }
     var html = "";
@@ -728,6 +829,50 @@
         '<div class="rate"><span class="star">★</span>' + likeCount(p.id) + '</div></div>';
     });
     $("myParams").innerHTML = html;
+  }
+
+  /* ---------- 个人信息 ---------- */
+  function sheetProfile() {
+    var u = userById(S.uid);
+    if (!u) { toast("登录状态失效，重新登录"); return; }
+    var lv = levelOf(u.exp || 0);
+    var admin = Number(u.is_admin) === 1;
+    var mine = D.params.filter(function (p) { return p.author_id === S.uid; });
+    var chatN = myMsgCount();
+    var myCmts = D.comments.filter(function (c) { return c.user_id === S.uid; })
+      .sort(function (a, b) { return b.id - a.id; });
+    var likeN = 0, viewsN = 0;
+    mine.forEach(function (p) { viewsN += (p.views || 0); likeN += likeCount(p.id); });
+    var need = nextNeed(u.exp || 0);
+    var cmtRows = myCmts.slice(0, 8).map(function (c) {
+      var p = paramById(c.param_id);
+      return '<div class="cmt"><div class="cmt-head"><span class="cmt-name">' +
+        esc(p ? p.title : "参数已删除") + '</span><span class="cmt-time">' + fmtTs(c.ts || 0) + '</span></div>' +
+        '<div class="cmt-body">' + esc(c.content) + '</div></div>';
+    }).join("");
+    openSheet('<div class="sheet-title"><span>个人信息</span><span class="sheet-close" data-close="1">×</span></div>' +
+      '<div class="prof-top"><div class="avatar">' + esc((u.name || "?").slice(0, 1)) + '</div>' +
+      '<div style="flex:1;min-width:0"><div class="prof-name">' + esc(u.name) +
+      (admin ? ' <span class="pin-mark">官方</span>' : '') + '</div>' +
+      '<div class="prof-sub">Lv' + lv + ' · ' + LV_NAME[lv] + '　经验 ' + (u.exp || 0) + (need ? ' / ' + need : '') + '</div>' +
+      '<div class="bar-wrap" style="margin-top:8px"><div class="bar-fill" style="width:' +
+      (need ? Math.min(100, Math.round((u.exp || 0) / need * 100)) : 100) + '%"></div></div></div></div>' +
+      '<div class="prof-grid">' +
+      '<div class="prof-cell"><b>' + (u.points || 0) + '</b><span>积分</span></div>' +
+      '<div class="prof-cell"><b>' + mine.length + '</b><span>发布</span></div>' +
+      '<div class="prof-cell"><b>' + chatN + '</b><span>聊天</span></div>' +
+      '<div class="prof-cell"><b>' + myCmts.length + '</b><span>评论</span></div>' +
+      '</div>' +
+      '<div class="kv"><span>账号</span><span>' + esc(u.name) + '</span></div>' +
+      '<div class="kv"><span>用户 ID</span><span>#' + u.id + '</span></div>' +
+      '<div class="kv"><span>参数保留</span><span>' + maxDays(lv, admin) + ' 天</span></div>' +
+      '<div class="kv"><span>收到点赞</span><span>' + likeN + ' 个</span></div>' +
+      '<div class="kv"><span>参数总浏览</span><span>' + viewsN + ' 次</span></div>' +
+      '<div class="kv"><span>累计签到</span><span>' + signDays() + ' 天</span></div>' +
+      '<div class="kv"><span>注册时间</span><span>' + fmtTs(u.created_at || now()) + '</span></div>' +
+      '<div class="section-title" style="margin-top:16px">我的评论</div>' +
+      (cmtRows || '<div class="empty">还没发过评论</div>') +
+      '<div class="sheet-actions" style="margin-top:14px"><button class="btn ghost" data-close="1">关闭</button></div>');
   }
 
   function sheetPwd() {
@@ -972,7 +1117,7 @@
 
   /* ---------- 路由 ---------- */
   var RENDER = {
-    home: renderHome, params: renderParams, favs: renderFavs,
+    home: renderHome, params: renderParams, chat: renderChatNow,
     rank: renderRank, me: renderMe, tieba: renderTieba
   };
 
@@ -1021,11 +1166,11 @@
       return { t: (p.title || "") + (p.cat ? " · " + p.cat : ""), c: p.content || "", img: imgOf(p) };
     }
     var me = (S.uid ? userById(S.uid) : null);
-    var myFavs = (D.favs || []).filter(function (f) { return f.user_id === S.uid; })
-      .map(function (f) {
-        for (var i = 0; i < D.params.length; i++) if (D.params[i].id === f.param_id) return D.params[i];
-        return null;
-      }).filter(function (x) { return !!x; });
+    var myChatN = (D.msgs || []).filter(function (m) { return m.uid === S.uid; }).length;
+    var chatItems = (D.msgs || []).slice(-30).map(function (m) {
+      var nm = m.name || "群友";
+      return { t: nm + " · " + fmtTs(m.ts || 0), c: clip(m.content, 80) };
+    });
     var rankAll = (D.users || []).slice().sort(function (a, b) {
       if ((b.exp || 0) !== (a.exp || 0)) return (b.exp || 0) - (a.exp || 0);
       return (b.points || 0) - (a.points || 0);
@@ -1043,7 +1188,7 @@
       meItems = [
         { t: (me.name || "") + " · Lv" + lv + " " + (LV_NAME[lv] || ""), c: "经验 " + (me.exp || 0) + " · 积分 " + (me.points || 0) + " · 保留 " + maxDays(lv, Number(me.is_admin) === 1) + " 天" },
         { t: "我发布的参数 " + mine.length + " 条", c: mine.length ? clip(mine[0].title, 40) : "还没发布过" },
-        { t: "我的收藏 " + myFavs.length + " 条", c: myFavs.length ? clip(myFavs[0].title, 40) : "还没收藏" },
+        { t: "我的聊天 " + myChatN + " 条", c: myChatN ? "社区聊天里能看到全部消息" : "还没在社区说过话" },
         { t: "累计签到 " + signDays() + " 天", c: "数据位置：" + (Store.sync.apiBase() ? "云端" : "本机") }
       ];
     } else {
@@ -1059,12 +1204,12 @@
       return { t: (p.pinned ? "[置顶] " : "") + (p.title || ""), c: clip(p.content, 80), img: im };
     });
     var homeItems = [
-      { t: "共 " + ps.length + " 条参数 · 收藏 " + myFavs.length + " 条", c: "第 1 栏看最新，第 2 栏看全部" }
+      { t: "共 " + ps.length + " 条参数 · 聊天 " + myChatN + " 条", c: "第 1 栏看最新，第 2 栏看全部" }
     ].concat(ps.slice(0, 8).map(P));
     var tabs = [
       { n: "首页", items: homeItems },
       { n: "参数", items: ps.slice(0, 40).map(P) },
-      { n: "收藏", items: myFavs.map(P) },
+      { n: "聊天", items: chatItems },
       { n: "排行", items: rankItems },
       { n: "我的", items: meItems },
       { n: "贴吧", items: posts }
@@ -1096,6 +1241,10 @@
     if (confirm("确定退出登录？本机数据不会删除。")) logout();
   };
   $("btnNewPost").onclick = sheetNewPost;
+  $("chatSend").onclick = sendChat;
+  $("chatInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+  });
 
   $("tabbar").addEventListener("click", function (e) {
     var t = up(e.target, ".tab");
