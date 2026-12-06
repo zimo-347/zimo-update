@@ -1,5 +1,5 @@
 {
-  "version": 27,
+  "version": 28,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v27：悬浮窗新增「视频」栏，上下滑刷短视频（App 1.3.0 原生支持）"
+  "note": "v28：悬浮窗视频改为服务器直连直链，修复「拿不到地址」"
 }
