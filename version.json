@@ -1,10 +1,10 @@
 {
-  "versionCode": 29,
-  "versionName": "1.2.7.0",
+  "versionCode": 30,
+  "versionName": "1.2.8.0",
   "file": "zimo-params.apk",
-  "md5": "2d51c875befbd55df9e0dced48624dab",
-  "size": 242951,
+  "md5": "d2a3e3592c0790f460af5b5521c593c2",
+  "size": 247047,
   "force": true,
   "api": "https://designation-corporations-motherboard-regardless.trycloudflare.com/",
-  "notes": "1. 面板不再压住小球，打开时自动摆在球旁边\n2. 面板不透明度提高（98/92/84），后面聊天气泡不再透进来\n3. 音乐列表改成编号+封面+歌名+时长，正在放的那行高亮\n4. 一首放完自动接下一首，加了上一首/下一首和“全部播放”\n5. 新增猫耳音源（只收免费条目）"
+  "notes": "1. 我的页面新增「个人信息」，看等级经验、积分、发布收藏评论数\n2. 个人信息里能看到收到的点赞、参数总浏览、注册时间和我的评论\n3. 参数详情新增评论区，可发表和删除自己的评论\n4. 评论跟着账号同步，换设备也能看到\n5. 我的数据区补了评论数、收到点赞、总浏览三项"
 }
