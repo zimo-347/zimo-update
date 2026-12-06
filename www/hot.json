@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v25：聊天刷新改为手动按钮 + 60 秒一次，去掉检查更新时多余的整库拉取"
+  "note": "v26：聊天页接入机器人，机器人消息金色气泡，点歌直链带▶播放按钮"
 }
