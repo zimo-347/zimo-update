@@ -1,5 +1,5 @@
 {
-  "version": 22,
+  "version": 24,
   "files": [
     "index.html",
     "users_data.js",
@@ -8,5 +8,5 @@
     "app.js",
     "style.css"
   ],
-  "note": "v22：接口改走 Cloudflare 边缘域名，客户端不再携带源站地址"
+  "note": "v24：1.2.9 收藏页改为社区聊天，详情页去掉收藏按钮"
 }
